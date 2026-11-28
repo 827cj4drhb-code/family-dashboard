@@ -44,7 +44,7 @@ button:focus{outline:none}
 /* home */
 .hello{font:600 36px/1.15 Fredoka,-apple-system,sans-serif;margin:4px 0 2px}
 .sub{color:var(--muted);font-size:19px;margin:0 0 16px}
-.stops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:14px;margin-bottom:18px}
+.stops{max-width:1200px;width:100%;margin-left:auto;margin-right:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:14px;margin-bottom:18px}
 .stop{border-radius:22px;padding:18px 14px 16px;color:#fff;text-align:center;position:relative;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .stop .ic{font-size:50px;line-height:1}
 .stop .nm{font:600 23px/1.15 Fredoka,-apple-system,sans-serif;margin-top:8px}
@@ -467,12 +467,14 @@ var LEVELS = [
 
 (function () {
   var KEY = 'mission.v1';
-  var MISSION = ['sounds', 'spell', 'read', 'maths'];
+  var ALL = ['sounds', 'spell', 'read', 'maths'], MISSION;
+  function setMission() { MISSION = S.size === 'full' ? ALL.slice() : ['spell', 'read', 'maths']; }
+  function count(k) { var f = S.size === 'full'; return { sounds: f ? 8 : 5, spell: f ? 5 : 4, read: f ? 5 : 4, maths: f ? 10 : 6 }[k]; }
   var META = {
-    sounds: { name: 'Speed sounds', ic: '🔤', col: 'var(--sounds)', n: 8 },
-    spell: { name: 'Spell it', ic: '✏️', col: 'var(--spell)', n: 5 },
-    read: { name: 'Read and think', ic: '📖', col: 'var(--read)', n: 5 },
-    maths: { name: 'Number challenge', ic: '🔢', col: 'var(--maths)', n: 10 }
+    sounds: { name: 'Speed sounds', ic: '🔤', col: 'var(--sounds)' },
+    spell: { name: 'Spell it', ic: '✏️', col: 'var(--spell)' },
+    read: { name: 'Read and think', ic: '📖', col: 'var(--read)' },
+    maths: { name: 'Number challenge', ic: '🔢', col: 'var(--maths)' }
   };
   var S, run = null, holdTimer = null, held = false;
 
@@ -487,10 +489,11 @@ var LEVELS = [
   function fresh() {
     var order = [];
     for (var i = 0; i < STICKERS.length; i++) order.push(i);
-    return { setup: false, name: '', stage: 7.4, rate: 0.85, mathLevel: 5, sounds: {}, words: {}, reads: {}, mstats: {}, days: {}, stickers: [], order: shuffle(order) };
+    return { setup: false, size: 'short', name: '', stage: 7.4, rate: 0.85, mathLevel: 5, sounds: {}, words: {}, reads: {}, mstats: {}, days: {}, stickers: [], order: shuffle(order) };
   }
   try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
   if (!S || !S.days) S = fresh();
+  setMission();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
   function today() { var k = dkey(); if (!S.days[k]) S.days[k] = { done: {} }; return S.days[k]; }
   function missionDone(d) { return d && d.done && MISSION.every(function (m) { return d.done[m]; }); }
@@ -562,8 +565,8 @@ var LEVELS = [
     var hr = new Date().getHours();
     var greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
     var h = '<div class="center"><div class="hello">' + greet + ', ' + nm() + '!</div><p class="sub">' +
-      (next ? 'Four stops on today’s mission. Let’s go!' : 'You finished today’s mission. Brilliant work!') + '</p></div>';
-    h += '<div class="stops">' + MISSION.map(function (m) {
+      (next ? (MISSION.length === 3 ? 'Three' : 'Four') + ' stops on today’s mission. Let’s go!' : 'You finished today’s mission. Brilliant work!') + '</p></div>';
+    h += '<div class="stops" style="grid-template-columns:repeat(' + MISSION.length + ',minmax(0,1fr))">' + MISSION.map(function (m) {
       var M = META[m];
       return '<button class="stop' + (d.done[m] ? ' done' : '') + (m === next ? ' next' : '') + '" style="background:' + M.col + '" data-a="start" data-k="' + m + '">' +
         '<span class="ic">' + M.ic + '</span><span class="nm">' + M.name + '</span><span class="st">' + (d.done[m] ? 'Done!' : m === next ? 'Up next' : '') + '</span></button>';
@@ -574,7 +577,7 @@ var LEVELS = [
     var st = streak();
     h += '<div class="homebar">' + (st ? '<span class="streak">🔥 ' + st + ' day' + (st > 1 ? 's' : '') + ' in a row</span>' : '') +
       '<button class="pill" data-a="book">Sticker book (' + S.stickers.length + ')</button></div>';
-    h += '<div class="free">Extra practice: ' + MISSION.map(function (m) { return '<button data-a="free" data-k="' + m + '">' + META[m].name + '</button>'; }).join(' ') + '</div>';
+    h += '<div class="free">Extra practice: ' + ALL.map(function (m) { return '<button data-a="free" data-k="' + m + '">' + META[m].name + '</button>'; }).join(' ') + '</div>';
     $('main').innerHTML = h;
   }
 
@@ -600,15 +603,15 @@ var LEVELS = [
     var items;
     if (key === 'sounds') {
       var pool = SOUNDS.filter(function (s) { return s.st <= S.stage; });
-      items = weighted(pool, function (s) { return recW(S.sounds[s.g], s.st); }, META.sounds.n);
+      items = weighted(pool, function (s) { return recW(S.sounds[s.g], s.st); }, count('sounds'));
     } else if (key === 'spell') {
       var wp = WORDS.filter(function (w) { return w[2] <= S.stage; });
-      items = weighted(wp, function (w) { return recW(S.words[plain(w[0])], w[2]); }, META.spell.n).map(function (w) { return { mk: w[0], w: plain(w[0]), s: w[1] }; });
+      items = weighted(wp, function (w) { return recW(S.words[plain(w[0])], w[2]); }, count('spell')).map(function (w) { return { mk: w[0], w: plain(w[0]), s: w[1] }; });
     } else if (key === 'read') {
       var byT = function (t) { return READS.filter(function (r) { return t.indexOf(r.t) >= 0; }); };
       var seen = function (r) { return S.reads[r.q + r.t] || 0; };
       var pickFrom = function (list, n) { return shuffle(list).sort(function (a, b) { return seen(a) - seen(b); }).slice(0, n); };
-      items = shuffle(pickFrom(byT('s'), 2).concat(pickFrom(byT('p'), 2), pickFrom(byT('om'), 1)));
+      items = shuffle(pickFrom(byT('s'), count('read') - 3).concat(pickFrom(byT('p'), 2), pickFrom(byT('om'), 1)));
     } else {
       items = mathSet();
     }
@@ -700,7 +703,7 @@ var LEVELS = [
 
   /* Number challenge */
   function mathSet() {
-    var L = S.mathLevel, plan = ['L', 'L', 'L', 'L', 'R', 'L', 'L', 'R', 'L', 'C'], out = [], seen = {};
+    var L = S.mathLevel, plan = count('maths') === 10 ? ['L', 'L', 'L', 'L', 'R', 'L', 'L', 'R', 'L', 'C'] : ['L', 'L', 'R', 'L', 'L', 'C'], out = [], seen = {};
     var dayN = Math.floor(Date.now() / 864e5);
     for (var i = 0; i < plan.length; i++) {
       var lv = L, kind = 'main', gen;
@@ -853,6 +856,7 @@ var LEVELS = [
       '<h2>Spellings to practise</h2>' + tough(S.words, false) +
       '<h2>Settings</h2><p>Name</p><input class="in" id="pName" maxlength="20" value="' + esc(S.name) + '">' +
       '<p style="margin-top:10px">Little Learners stage</p><select class="in" id="pStage">' + [7.1, 7.2, 7.3, 7.4].map(function (s) { return '<option' + (s === S.stage ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+      '<p style="margin-top:10px">Daily mission</p><select class="in" id="pSize" style="width:100%"><option value="short"' + (S.size !== 'full' ? ' selected' : '') + '>Short: 3 stops, about 10 minutes</option><option value="full"' + (S.size === 'full' ? ' selected' : '') + '>Full: 4 stops with Speed sounds, about 20 minutes</option></select>' +
       '<p style="margin-top:10px">Speaking speed</p><select class="in" id="pRate"><option value="0.7"' + (S.rate < 0.8 ? ' selected' : '') + '>Slow</option><option value="0.85"' + (S.rate >= 0.8 && S.rate < 0.95 ? ' selected' : '') + '>Normal</option><option value="1"' + (S.rate >= 0.95 ? ' selected' : '') + '>Quick</option></select> ' +
       '<button class="pill" data-a="testVoice">🔊 Test</button>' +
       '<div class="row" style="justify-content:flex-start;margin-top:16px"><button class="btn good" style="margin-left:0" data-a="saveParent">Save</button></div>' +
@@ -899,11 +903,11 @@ var LEVELS = [
       S.name = $('sName').value.replace(/^\s+|\s+$/g, ''); S.stage = +$('sStage').value; S.mathLevel = +$('sLevel').value; S.setup = true; save(); home();
     }
     else if (a === 'saveParent') {
-      S.name = $('pName').value.replace(/^\s+|\s+$/g, ''); S.stage = +$('pStage').value; S.rate = +$('pRate').value; save(); home();
+      S.name = $('pName').value.replace(/^\s+|\s+$/g, ''); S.stage = +$('pStage').value; S.rate = +$('pRate').value; S.size = $('pSize').value; setMission(); save(); home();
     }
     else if (a === 'setLevel') { S.mathLevel = +v; save(); parentView(); }
     else if (a === 'reset') {
-      if (el.getAttribute('data-sure')) { S = fresh(); save(); home(); }
+      if (el.getAttribute('data-sure')) { S = fresh(); setMission(); save(); home(); }
       else { el.setAttribute('data-sure', '1'); el.textContent = 'Tap again to reset everything'; el.style.color = '#c62f22'; }
     }
   });
