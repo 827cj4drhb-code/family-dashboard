@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Mission">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Daily Mission</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Fredoka:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful, calm, big and clear for a 7-year-old with a parent beside him.
+   IDEA: a space mission: four stops a day, a sticker for every mission.
+   PICTURE: each task fills the screen: one big card, one big answer area.
+   COLOUR and TYPE: deep space-blue header, white work area, one colour per stop (coral sounds, sky spelling, violet reading, teal maths); Andika (made for early readers: single-storey a and g), Fredoka for numbers and titles.
+   LAYOUT: top bar (home, title, progress), centred work card, big buttons along the bottom. iOS 12 Safari: no flex gap, no clamp(). */
+:root{--sky:#1b2559;--ink:#1d2033;--muted:#6a6f85;--line:#e4e6ef;--bg:#f6f7fb;--card:#fff;
+  --sounds:#ff6b4a;--spell:#2f8fe8;--read:#7a5cf0;--maths:#0fa784;--good:#1fa35b;--warn:#f08c00}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:20px/1.4 Andika,"Comic Sans MS",-apple-system,sans-serif;-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;overflow:hidden}
+button{font-family:inherit;cursor:pointer;-webkit-appearance:none;border:0}
+button:focus{outline:none}
+.app{display:flex;flex-direction:column;height:100%}
+.top{flex:none;background:var(--sky);color:#fff;height:68px;display:flex;align-items:center;padding:0 14px}
+.top h1{font:600 26px/1 Fredoka,-apple-system,sans-serif;margin:0 0 0 12px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbtn{height:48px;min-width:48px;border-radius:24px;background:rgba(255,255,255,.14);color:#fff;font-size:20px;font-weight:700;padding:0 16px}
+.dots{display:flex;align-items:center}
+.dots span{width:14px;height:14px;border-radius:7px;background:rgba(255,255,255,.25);margin-left:7px}
+.dots span.on{background:#ffd166}.dots span.cur{background:#fff}
+.main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:18px 22px 22px;display:flex;flex-direction:column}
+.center{text-align:center}
+.card{background:var(--card);border-radius:24px;box-shadow:0 2px 0 var(--line),0 8px 24px rgba(27,37,89,.06);padding:22px}
+.big{font:600 46px/1.2 Fredoka,-apple-system,sans-serif}
+.btn{height:64px;border-radius:32px;padding:0 30px;font-size:24px;font-weight:700;color:#fff;background:var(--ink);margin:0 8px}
+.btn.alt{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.good{background:var(--good)}.btn.warn{background:var(--warn)}
+.btn[disabled]{opacity:.4}
+.row{display:flex;align-items:center;justify-content:center;flex-wrap:wrap}
+.spacer{flex:1}
+/* home */
+.hello{font:600 36px/1.15 Fredoka,-apple-system,sans-serif;margin:4px 0 2px}
+.sub{color:var(--muted);font-size:19px;margin:0 0 16px}
+.stops{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:14px;margin-bottom:18px}
+.stop{border-radius:22px;padding:18px 14px 16px;color:#fff;text-align:center;position:relative;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.stop .ic{font-size:50px;line-height:1}
+.stop .nm{font:600 23px/1.15 Fredoka,-apple-system,sans-serif;margin-top:8px}
+.stop .st{font-size:15px;opacity:.92;margin-top:4px}
+.stop.done:after{content:"✓";position:absolute;top:10px;right:12px;width:34px;height:34px;border-radius:17px;background:#fff;color:var(--good);font:700 22px/34px Fredoka,sans-serif}
+.stop.next{box-shadow:0 0 0 5px #ffd166}
+.go{height:84px;border-radius:42px;font:600 32px/1 Fredoka,-apple-system,sans-serif;background:#ffd166;color:var(--sky);width:100%;max-width:520px;box-shadow:0 5px 0 #e0a800}
+.go:active{-webkit-transform:translateY(3px);transform:translateY(3px);box-shadow:0 2px 0 #e0a800}
+.go.finished{background:var(--good);color:#fff;box-shadow:0 5px 0 #157a42}
+.homebar{display:flex;align-items:center;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.pill{height:52px;border-radius:26px;padding:0 20px;font-size:18px;font-weight:700;background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);margin:4px 6px}
+.streak{font-size:19px;font-weight:700;margin:4px 12px}
+.free{margin-top:14px;color:var(--muted);font-size:16px;text-align:center}
+.free button{background:none;color:var(--ink);font-size:17px;font-weight:700;text-decoration:underline;padding:8px 8px}
+/* activities */
+.prog{color:var(--muted);font-size:17px;text-align:center;margin-bottom:10px}
+.graph{font:700 150px/1 Andika,-apple-system,sans-serif;letter-spacing:4px;color:var(--sounds);margin:10px 0 6px}
+.ex{font-size:38px;margin:4px 0;min-height:56px}
+.ex b,.word b{color:var(--sounds)}
+.hint{background:none;color:var(--muted);font-size:18px;text-decoration:underline;padding:8px}
+.speak{width:110px;height:110px;border-radius:55px;background:var(--spell);color:#fff;font-size:48px;box-shadow:0 5px 0 #1d6fd1}
+.boxes{display:flex;justify-content:center;flex-wrap:wrap;margin:18px 0 14px}
+.boxes span{width:58px;height:70px;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 3px var(--line);margin:0 4px 6px;font:700 42px/70px Andika,sans-serif;text-align:center}
+.boxes span.f{box-shadow:inset 0 0 0 3px var(--spell)}
+.kb{max-width:900px;margin:0 auto}
+.kb .row{flex-wrap:nowrap;margin-bottom:8px}
+.key{width:64px;height:62px;border-radius:14px;background:#fff;box-shadow:0 3px 0 var(--line),inset 0 0 0 2px var(--line);font:700 30px/1 Andika,sans-serif;color:var(--ink);margin:0 4px;flex:none}
+.key.wide{width:112px;font-size:22px}
+.key:active{background:#eef4ff}
+.sent{font:400 40px/1.35 Andika,-apple-system,sans-serif;margin:20px auto 26px;max-width:860px}
+.sent .gap{display:inline-block;min-width:110px;border-bottom:4px solid var(--read);margin:0 6px}
+.choice{min-width:200px;height:84px;border-radius:22px;background:#fff;color:var(--ink);font:700 34px/1 Andika,sans-serif;box-shadow:0 4px 0 var(--line),inset 0 0 0 3px var(--line);margin:8px 10px;padding:0 24px}
+.choice.yes{color:var(--good)}.choice.no{color:#d0452b}
+.choice.right{background:var(--good);color:#fff;box-shadow:none}.choice.wrong{background:#ffe3dc;color:#b33a20;box-shadow:none}
+.mq{font:600 50px/1.25 Fredoka,-apple-system,sans-serif;margin:8px 0 12px}
+.mq.small{font-size:34px}
+.blank{display:inline-block;min-width:90px;border-radius:14px;background:#e9fbf5;box-shadow:inset 0 0 0 3px var(--maths);color:var(--maths);padding:0 12px;line-height:1.3}
+.vis{width:100%;height:auto;display:block;margin:6px auto 10px}
+.pad{display:grid;grid-template-columns:repeat(6,72px);grid-gap:8px;justify-content:center;margin-top:8px}
+.pad button{height:68px;border-radius:16px;background:#fff;box-shadow:0 3px 0 var(--line),inset 0 0 0 2px var(--line);font:600 32px/1 Fredoka,sans-serif;color:var(--ink)}
+.pad button.ok{background:var(--maths);color:#fff;box-shadow:0 3px 0 #0b7a60}
+.ans{font:600 46px/1 Fredoka,sans-serif;min-width:200px;height:72px;line-height:72px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 3px var(--maths);display:inline-block;padding:0 18px;margin:4px 0 6px}
+.lvl{display:inline-block;font-size:15px;font-weight:700;color:var(--maths);background:#e9fbf5;border-radius:12px;padding:3px 12px;margin-bottom:4px}
+.star{display:inline-block;font-size:15px;font-weight:700;color:#8a5a00;background:#fff1c2;border-radius:12px;padding:3px 12px;margin-bottom:4px;margin-left:6px}
+.fb{border-radius:20px;padding:16px 20px;margin:12px auto 0;max-width:820px;font-size:22px;text-align:center}
+.fb.ok{background:#e3f7ea;color:#146c3c}.fb.no{background:#fff1e6;color:#8a4b00}
+.fb b{font-size:28px;display:block;font-family:Fredoka,sans-serif;font-weight:600}
+.tag{font-size:17px;color:var(--muted)}
+/* finish */
+.trophy{font-size:110px;line-height:1;margin:6px 0}
+.sticker{font-size:120px;line-height:1;display:inline-block;-webkit-animation:pop .7s ease-out;animation:pop .7s ease-out}
+@-webkit-keyframes pop{0%{-webkit-transform:scale(.2) rotate(-30deg)}70%{-webkit-transform:scale(1.2) rotate(8deg)}100%{-webkit-transform:scale(1)}}
+@keyframes pop{0%{transform:scale(.2) rotate(-30deg)}70%{transform:scale(1.2) rotate(8deg)}100%{transform:scale(1)}}
+.book{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-gap:12px;max-width:900px;margin:10px auto}
+.book div{background:#fff;border-radius:18px;height:96px;font-size:56px;line-height:96px;text-align:center;box-shadow:0 2px 0 var(--line)}
+.book div.lock{color:#d5d8e3;font:600 40px/96px Fredoka,sans-serif;background:#eef0f6;box-shadow:none}
+.conf{position:fixed;top:-20px;width:12px;height:18px;border-radius:3px;z-index:20;pointer-events:none;-webkit-animation:fall 2.6s linear forwards;animation:fall 2.6s linear forwards}
+@-webkit-keyframes fall{to{-webkit-transform:translateY(110vh) rotate(720deg)}}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+@media (prefers-reduced-motion:reduce){.conf{display:none}.sticker{-webkit-animation:none;animation:none}}
+/* parent */
+.pa h2{font:600 24px/1.2 Fredoka,sans-serif;margin:22px 0 8px}
+.pa p{color:var(--muted);font-size:17px;margin:4px 0}
+.pa .in{font-size:20px;font-family:inherit;height:52px;border-radius:12px;border:2px solid var(--line);padding:0 14px;width:280px;-webkit-appearance:none;-webkit-user-select:text;user-select:text}
+.pa select.in{width:auto}
+.lv{display:flex;align-items:center;padding:6px 10px;border-radius:12px;font-size:17px}
+.lv.cur{background:#e9fbf5;font-weight:700}
+.lv .y{color:var(--muted);width:90px;flex:none}
+.chipr span{display:inline-block;background:#fff;border-radius:12px;box-shadow:inset 0 0 0 2px var(--line);padding:4px 12px;margin:0 6px 6px 0;font-size:19px}
+.days14{display:flex}.days14 span{width:30px;height:30px;border-radius:8px;background:#eef0f6;margin-right:5px;font-size:12px;line-height:30px;text-align:center;color:var(--muted)}
+.days14 span.d{background:var(--good);color:#fff}.days14 span.p{background:#bfe8cf;color:#146c3c}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-gap:26px}
+.res{font-size:16px;color:var(--muted)}
+@media (max-width:820px){.stops{grid-template-columns:repeat(2,minmax(0,1fr))}.graph{font-size:120px}.key{width:54px;height:58px;font-size:26px;margin:0 3px}.key.wide{width:90px}.cols{grid-template-columns:minmax(0,1fr)}.book{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:600px){.key{width:32px;height:48px;font-size:20px;margin:0 2px;border-radius:9px}.key.wide{width:60px;font-size:16px}.pad{grid-template-columns:repeat(4,64px)}.sent{font-size:30px}.mq{font-size:38px}.graph{font-size:96px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top" id="top"></div>
+  <div class="main" id="main"></div>
+</div>
+<script>
+/* All words and sentences are original, limited to Little Learners Stage 7.4 graphemes and earlier (plus common heart words).
+   [brackets] mark the grapheme being practised. */
+var SOUNDS = [
+  { g: 'sh', ex: ['[sh]ip'], st: 6 }, { g: 'ch', ex: ['[ch]op', 's[ch]ool'], st: 6 }, { g: 'tch', ex: ['ma[tch]'], st: 6 },
+  { g: 'th', ex: ['[th]in', '[th]is'], st: 6 }, { g: 'ng', ex: ['ri[ng]'], st: 6 }, { g: 'ph', ex: ['gra[ph]'], st: 6 }, { g: 'wh', ex: ['[wh]en'], st: 6 },
+  { g: 'ai', ex: ['r[ai]n'], st: 7.1 }, { g: 'ay', ex: ['pl[ay]'], st: 7.1 }, { g: 'eigh', ex: ['[eigh]t'], st: 7.1 }, { g: 'aigh', ex: ['str[aigh]t'], st: 7.1 },
+  { g: 'ey', ex: ['th[ey]', 'k[ey]'], st: 7.1 }, { g: 'ee', ex: ['tr[ee]'], st: 7.1 }, { g: 'ea', ex: ['b[ea]ch'], st: 7.1 }, { g: 'y', ex: ['happ[y]', 'fl[y]'], st: 7.1 },
+  { g: 'igh', ex: ['n[igh]t'], st: 7.1 }, { g: 'ie', ex: ['p[ie]'], st: 7.1 }, { g: 'oa', ex: ['b[oa]t'], st: 7.1 },
+  { g: 'ar', ex: ['c[ar]'], st: 7.2 }, { g: 'al', ex: ['h[al]f', 't[al]k'], st: 7.2 }, { g: 'or', ex: ['f[or]k', 'w[or]k'], st: 7.2 }, { g: 'aw', ex: ['s[aw]'], st: 7.2 },
+  { g: 'ore', ex: ['m[ore]'], st: 7.2 }, { g: 'our', ex: ['f[our]'], st: 7.2 }, { g: 'au', ex: ['l[au]nch'], st: 7.2 }, { g: 'ir', ex: ['b[ir]d'], st: 7.2 },
+  { g: 'ur', ex: ['t[ur]n'], st: 7.2 }, { g: 'er', ex: ['h[er]', 'farm[er]'], st: 7.2 }, { g: 'ear', ex: ['l[ear]n'], st: 7.2 }, { g: 'air', ex: ['h[air]'], st: 7.2 },
+  { g: 'are', ex: ['c[are]'], st: 7.2 }, { g: 'ere', ex: ['wh[ere]'], st: 7.2 },
+  { g: 'oo', ex: ['m[oo]n', 'b[oo]k'], st: 7.3 }, { g: 'ou', ex: ['s[ou]p', 'cl[ou]d'], st: 7.3 }, { g: 'oe', ex: ['sh[oe]', 't[oe]'], st: 7.3 },
+  { g: 'le', ex: ['tab[le]'], st: 7.3 }, { g: 'ow', ex: ['c[ow]', 'sn[ow]'], st: 7.3 }, { g: 'oi', ex: ['c[oi]n'], st: 7.3 }, { g: 'oy', ex: ['b[oy]'], st: 7.3 },
+  { g: 'oul', ex: ['c[oul]d'], st: 7.3 },
+  { g: 'a_e', ex: ['c[a]k[e]'], st: 7.4 }, { g: 'i_e', ex: ['b[i]k[e]'], st: 7.4 }, { g: 'e_e', ex: ['th[e]s[e]'], st: 7.4 }, { g: 'o_e', ex: ['h[o]m[e]'], st: 7.4 },
+  { g: 'u_e', ex: ['c[u]b[e]', 'fl[u]t[e]'], st: 7.4 }, { g: 'ce', ex: ['fa[ce]'], st: 7.4 }, { g: 'ci', ex: ['[ci]ty'], st: 7.4 }, { g: 'cy', ex: ['fan[cy]'], st: 7.4 },
+  { g: 'ge', ex: ['pa[ge]'], st: 7.4 }, { g: 'gi', ex: ['[gi]ant'], st: 7.4 }, { g: 'gy', ex: ['[gy]m'], st: 7.4 }, { g: 'kn', ex: ['[kn]ee'], st: 7.4 },
+  { g: 'gn', ex: ['[gn]ome'], st: 7.4 }, { g: 'wr', ex: ['[wr]ite'], st: 7.4 }, { g: 'mb', ex: ['la[mb]'], st: 7.4 }, { g: 'ue', ex: ['bl[ue]', 'resc[ue]'], st: 7.4 },
+  { g: 'ew', ex: ['gr[ew]', 'f[ew]'], st: 7.4 }, { g: 'ui', ex: ['fr[ui]t'], st: 7.4 }
+];
+
+var WORDS = [
+  ['r[ai]n', 'The rain is wet.', 7.1], ['pl[ay]', 'We play in the park.', 7.1], ['[eigh]t', 'A spider has eight legs.', 7.1],
+  ['str[aigh]t', 'Draw a straight line.', 7.1], ['th[ey]', 'They are my friends.', 7.1], ['tr[ee]', 'The bird is in the tree.', 7.1],
+  ['b[ea]ch', 'We swam at the beach.', 7.1], ['happ[y]', 'I am happy today.', 7.1], ['n[igh]t', 'The moon is out at night.', 7.1],
+  ['p[ie]', 'I ate a hot pie.', 7.1], ['fl[y]', 'A bird can fly.', 7.1], ['b[oa]t', 'The boat is on the sea.', 7.1],
+  ['s[ea]', 'Fish swim in the sea.', 7.1], ['s[ee]', 'I can see the moon.', 7.1], ['swi[mm]ing', 'I like swimming.', 7.1],
+  ['ho[pp]ing', 'The frog is hopping.', 7.1],
+  ['c[ar]', 'The car is red.', 7.2], ['h[al]f', 'Cut the apple in half.', 7.2], ['f[or]k', 'Eat with a fork.', 7.2],
+  ['s[aw]', 'I saw a big dog.', 7.2], ['m[ore]', 'Can I have more?', 7.2], ['f[our]', 'I have four pens.', 7.2],
+  ['t[al]k', 'We like to talk.', 7.2], ['b[ir]d', 'The bird can sing.', 7.2], ['t[ur]n', 'It is my turn.', 7.2],
+  ['h[er]', 'I gave the book to her.', 7.2], ['w[or]k', 'We work hard at school.', 7.2], ['l[ear]n', 'I learn to read.', 7.2],
+  ['h[air]', 'Brush your hair.', 7.2], ['c[are]', 'Take care of the cat.', 7.2], ['wh[ere]', 'Where is my hat?', 7.2],
+  ['farm[er]', 'The farmer has a cow.', 7.2], ['teach[er]', 'My teacher is kind.', 7.2],
+  ['m[oo]n', 'The moon is bright.', 7.3], ['s[ou]p', 'I had hot soup.', 7.3], ['sh[oe]', 'I lost my shoe.', 7.3],
+  ['tab[le]', 'Put it on the table.', 7.3], ['c[ow]', 'The cow says moo.', 7.3], ['cl[ou]d', 'A cloud is in the sky.', 7.3],
+  ['c[oi]n', 'I found a coin.', 7.3], ['b[oy]', 'The boy can run fast.', 7.3], ['b[oo]k', 'I read a book.', 7.3],
+  ['p[u]t', 'Put the cup down.', 7.3], ['c[oul]d', 'I could see the sea.', 7.3],
+  ['c[a]k[e]', 'We ate cake at the party.', 7.4], ['b[i]k[e]', 'I ride my bike.', 7.4], ['th[e]s[e]', 'These are my shoes.', 7.4],
+  ['k[ey]', 'The key opens the lock.', 7.4], ['fa[ce]', 'Wash your face.', 7.4], ['[ci]ty', 'Melbourne is a big city.', 7.4],
+  ['pa[ge]', 'Turn the page.', 7.4], ['[gi]ant', 'The giant is very tall.', 7.4], ['h[o]m[e]', 'We went home.', 7.4],
+  ['sn[ow]', 'The snow is cold.', 7.4], ['t[oe]', 'I hurt my toe.', 7.4], ['[kn]ee', 'I fell and hurt my knee.', 7.4],
+  ['s[ch]ool', 'I go to school.', 7.4], ['c[u]b[e]', 'An ice cube is cold.', 7.4], ['f[ew]', 'I have a few apples.', 7.4],
+  ['fl[u]t[e]', 'She plays the flute.', 7.4], ['bl[ue]', 'The sky is blue.', 7.4], ['gr[ew]', 'The plant grew tall.', 7.4],
+  ['fr[ui]t', 'I like fruit.', 7.4], ['la[mb]', 'A lamb is a baby sheep.', 7.4], ['[wr]ite', 'I can write my name.', 7.4],
+  ['r[igh]t', 'Turn right at the shop.', 7.4], ['bl[ew]', 'The wind blew my hat off.', 7.4], ['mak[ing]', 'I am making a card.', 7.4],
+  ['rid[ing]', 'He is riding a bike.', 7.4], ['smil[ing]', 'The baby is smiling.', 7.4]
+];
+
+/* t: s = does it make sense (a: true/false); p = pick the word; o = opposite; m = means the same */
+var READS = [
+  { t: 's', q: 'A snail can drive a car.', a: false }, { t: 's', q: 'The moon comes out at night.', a: true },
+  { t: 's', q: 'We eat soup with a fork.', a: false }, { t: 's', q: 'A cow says moo.', a: true },
+  { t: 's', q: 'Fish can fly in the sky.', a: false }, { t: 's', q: 'I put on a coat when it is cold.', a: true },
+  { t: 's', q: 'A giant is very small.', a: false }, { t: 's', q: 'You can see stars at night.', a: true },
+  { t: 's', q: 'A lamb is a baby sheep.', a: true }, { t: 's', q: 'Snow is hot.', a: false },
+  { t: 's', q: 'The boy rode his bike to school.', a: true }, { t: 's', q: 'A clock can tell the time.', a: true },
+  { t: 's', q: 'You brush your hair with a spoon.', a: false }, { t: 's', q: 'A key can open a lock.', a: true },
+  { t: 's', q: 'A bird has four legs.', a: false }, { t: 's', q: 'You can write with a pen.', a: true },
+  { t: 's', q: 'A pie can sing a song.', a: false }, { t: 's', q: 'A frog can hop.', a: true },
+  { t: 's', q: 'We sleep in the bath.', a: false }, { t: 's', q: 'A train runs on a track.', a: true },
+  { t: 'p', q: 'I can ___ the boats.', o: ['see', 'sea'], a: 'see' }, { t: 'p', q: 'We swim in the ___.', o: ['sea', 'see'], a: 'sea' },
+  { t: 'p', q: 'I have ___ pens.', o: ['four', 'for'], a: 'four' }, { t: 'p', q: 'This gift is ___ you.', o: ['for', 'four'], a: 'for' },
+  { t: 'p', q: '___ your name on the page.', o: ['Write', 'Right'], a: 'Write' }, { t: 'p', q: 'Turn ___ at the shop.', o: ['right', 'write'], a: 'right' },
+  { t: 'p', q: 'The sky is ___.', o: ['blue', 'blew'], a: 'blue' }, { t: 'p', q: 'The wind ___ my hat off.', o: ['blew', 'blue'], a: 'blew' },
+  { t: 'p', q: 'I ___ a pie for lunch.', o: ['ate', 'eight'], a: 'ate' }, { t: 'p', q: 'A spider has ___ legs.', o: ['eight', 'ate'], a: 'eight' },
+  { t: 'p', q: 'I ___ it is going to rain.', o: ['know', 'no'], a: 'know' }, { t: 'p', q: '___, thank you.', o: ['No', 'Know'], a: 'No' },
+  { t: 'o', q: 'hot', o: ['cold', 'warm', 'wet'], a: 'cold' }, { t: 'o', q: 'happy', o: ['sad', 'glad', 'kind'], a: 'sad' },
+  { t: 'o', q: 'fast', o: ['slow', 'quick', 'far'], a: 'slow' }, { t: 'o', q: 'up', o: ['down', 'out', 'on'], a: 'down' },
+  { t: 'o', q: 'big', o: ['small', 'huge', 'tall'], a: 'small' }, { t: 'o', q: 'day', o: ['night', 'noon', 'sun'], a: 'night' },
+  { t: 'o', q: 'open', o: ['shut', 'lock', 'spin'], a: 'shut' }, { t: 'o', q: 'light', o: ['dark', 'bright', 'sun'], a: 'dark' },
+  { t: 'm', q: 'big', o: ['large', 'tiny', 'thin'], a: 'large' }, { t: 'm', q: 'glad', o: ['happy', 'sad', 'mad'], a: 'happy' },
+  { t: 'm', q: 'quick', o: ['fast', 'slow', 'late'], a: 'fast' }, { t: 'm', q: 'shut', o: ['close', 'open', 'push'], a: 'close' },
+  { t: 'm', q: 'little', o: ['small', 'huge', 'loud'], a: 'small' }, { t: 'm', q: 'yell', o: ['shout', 'whisper', 'sing'], a: 'shout' }
+];
+
+var STICKERS = ['🦊', '🐼', '🐨', '🦘', '🐢', '🐙', '🦄', '🐝', '🦋', '🐳', '🦁', '🐯', '🐸', '🐵', '🐧', '🦉', '🦖', '🦕', '🐬', '🦀',
+  '🚀', '🛸', '🌈', '⭐', '🍉', '🍕', '🍩', '🎈', '🎨', '⚽', '🏀', '🎸', '🚂', '🚒', '🚁', '🏰', '🌋', '🐞', '🦒', '🐘'];
+
+/* Maths ladder: Victorian Curriculum Level 1 → Level 3. Each generator returns
+   { q: html, vis: svg html or '', type: 'num' | 'choice', a: number|string, o: [choices], ex: worked explanation } */
+function ri(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+function pick(a) { return a[ri(0, a.length - 1)]; }
+function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = ri(0, i), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+var BOX = '<span class="blank">?</span>';
+
+/* ---- pictures ---- */
+function svgMab(h, t, o) {
+  var u = 7, x = 0, s = '', i, j, H = 10 * u;
+  for (i = 0; i < h; i++) {
+    s += '<rect x="' + x + '" y="0" width="' + H + '" height="' + H + '" fill="#ffd166" stroke="#b8860b"/>';
+    for (j = 1; j < 10; j++) s += '<path d="M' + (x + j * u) + ' 0v' + H + 'M' + x + ' ' + (j * u) + 'h' + H + '" stroke="#e0a800" stroke-width=".6"/>';
+    x += H + 8;
+  }
+  if (h) x += 6;
+  for (i = 0; i < t; i++) {
+    s += '<rect x="' + x + '" y="0" width="' + u + '" height="' + H + '" fill="#4cc38a" stroke="#1f8a5a"/>';
+    for (j = 1; j < 10; j++) s += '<path d="M' + x + ' ' + (j * u) + 'h' + u + '" stroke="#1f8a5a" stroke-width=".6"/>';
+    x += u + 5;
+  }
+  if (t) x += 6;
+  for (i = 0; i < o; i++) {
+    s += '<rect x="' + (x + Math.floor(i / 5) * (u + 4)) + '" y="' + ((i % 5) * (u + 4)) + '" width="' + u + '" height="' + u + '" fill="#4ea8ff" stroke="#1d6fd1"/>';
+  }
+  x += Math.ceil(o / 5) * (u + 4);
+  var w = Math.max(x, 10);
+  return '<svg class="vis" viewBox="-2 -2 ' + (w + 4) + ' ' + (H + 4) + '" style="max-width:' + Math.min(w * 1.6, 900) + 'px">' + s + '</svg>';
+}
+function svgArray(r, c) {
+  var g = 26, s = '';
+  for (var i = 0; i < r; i++) for (var j = 0; j < c; j++) s += '<circle cx="' + (j * g + 13) + '" cy="' + (i * g + 13) + '" r="9" fill="#ff7a59"/>';
+  return '<svg class="vis" viewBox="0 0 ' + (c * g) + ' ' + (r * g) + '" style="max-width:' + (c * g * 1.2) + 'px;max-height:300px">' + s + '</svg>';
+}
+var COIN = { 5: { r: 19, c: '#cfd6de', l: '5c' }, 10: { r: 23, c: '#cfd6de', l: '10c' }, 20: { r: 28, c: '#cfd6de', l: '20c' },
+  50: { r: 30, c: '#cfd6de', l: '50c', poly: 1 }, 100: { r: 25, c: '#f2c14e', l: '$1' }, 200: { r: 21, c: '#f2c14e', l: '$2' } };
+function svgCoins(list) {
+  var x = 0, s = '';
+  for (var i = 0; i < list.length; i++) {
+    var k = COIN[list[i]], cx = x + k.r, cy = 32, shape;
+    if (k.poly) {
+      var pts = [];
+      for (var p = 0; p < 12; p++) { var an = Math.PI * 2 * p / 12; pts.push((cx + k.r * Math.cos(an)).toFixed(1) + ',' + (cy + k.r * Math.sin(an)).toFixed(1)); }
+      shape = '<polygon points="' + pts.join(' ') + '" fill="' + k.c + '" stroke="#8a949e" stroke-width="1.5"/>';
+    } else shape = '<circle cx="' + cx + '" cy="' + cy + '" r="' + k.r + '" fill="' + k.c + '" stroke="' + (list[i] >= 100 ? '#b8860b' : '#8a949e') + '" stroke-width="1.5"/>';
+    s += shape + '<text x="' + cx + '" y="' + (cy + 5) + '" text-anchor="middle" font-size="' + (k.r > 22 ? 15 : 12) + '" font-weight="700" fill="#333">' + k.l + '</text>';
+    x += k.r * 2 + 10;
+  }
+  return '<svg class="vis" viewBox="-3 -1 ' + (x + 3) + ' 66" style="max-width:' + (x * 1.6) + 'px">' + s + '</svg>';
+}
+function svgClock(h, m) {
+  var s = '<circle cx="100" cy="100" r="92" fill="#fff" stroke="#333" stroke-width="5"/>';
+  for (var i = 1; i <= 12; i++) {
+    var a = i * Math.PI / 6;
+    s += '<text x="' + (100 + 72 * Math.sin(a)).toFixed(1) + '" y="' + (107 - 72 * Math.cos(a)).toFixed(1) + '" text-anchor="middle" font-size="20" font-weight="700" fill="#333">' + i + '</text>';
+  }
+  for (i = 0; i < 60; i++) {
+    var b = i * Math.PI / 30, r1 = i % 5 ? 86 : 82;
+    s += '<line x1="' + (100 + r1 * Math.sin(b)).toFixed(1) + '" y1="' + (100 - r1 * Math.cos(b)).toFixed(1) + '" x2="' + (100 + 90 * Math.sin(b)).toFixed(1) + '" y2="' + (100 - 90 * Math.cos(b)).toFixed(1) + '" stroke="#999" stroke-width="' + (i % 5 ? 1 : 2.5) + '"/>';
+  }
+  var ha = ((h % 12) + m / 60) * Math.PI / 6, ma = m * Math.PI / 30;
+  s += '<line x1="100" y1="100" x2="' + (100 + 46 * Math.sin(ha)).toFixed(1) + '" y2="' + (100 - 46 * Math.cos(ha)).toFixed(1) + '" stroke="#e4572e" stroke-width="9" stroke-linecap="round"/>';
+  s += '<line x1="100" y1="100" x2="' + (100 + 70 * Math.sin(ma)).toFixed(1) + '" y2="' + (100 - 70 * Math.cos(ma)).toFixed(1) + '" stroke="#2f6fde" stroke-width="5" stroke-linecap="round"/>';
+  s += '<circle cx="100" cy="100" r="6" fill="#333"/>';
+  return '<svg class="vis" viewBox="0 0 200 200" style="max-width:230px">' + s + '</svg>';
+}
+
+/* ---- level generators ---- */
+function bridgeAdd(a, b) { // a + b crossing a ten
+  var up = 10 - (a % 10); if (up === 10 || up >= b) return a + ' + ' + b + ' = ' + (a + b) + '.';
+  return a + ' + ' + up + ' = ' + (a + up) + ', then ' + (b - up) + ' more makes ' + (a + b) + '.';
+}
+function bridgeSub(a, b) {
+  var down = a % 10; if (down === 0 || down >= b) return a + ' − ' + b + ' = ' + (a - b) + '.';
+  return a + ' − ' + down + ' = ' + (a - down) + ', then take ' + (b - down) + ' more to get ' + (a - b) + '.';
+}
+function genFacts() {
+  if (Math.random() < 0.55) {
+    var a = ri(3, 10), b = ri(2, Math.min(10, 20 - a));
+    return { q: a + ' + ' + b + ' = ' + BOX, type: 'num', a: a + b, ex: bridgeAdd(Math.max(a, b), Math.min(a, b)) };
+  }
+  var s = ri(11, 20), c = ri(2, 9);
+  return { q: s + ' − ' + c + ' = ' + BOX, type: 'num', a: s - c, ex: bridgeSub(s, c) };
+}
+function genMissing() {
+  var c = ri(11, 20), a = ri(3, c - 2), r = Math.random();
+  if (r < 0.5) return { q: a + ' + ' + BOX + ' = ' + c, type: 'num', a: c - a, ex: 'Count on from ' + a + ' to ' + c + ': ' + c + ' − ' + a + ' = ' + (c - a) + '.' };
+  if (r < 0.8) return { q: c + ' − ' + BOX + ' = ' + a, type: 'num', a: c - a, ex: 'What takes ' + c + ' down to ' + a + '? ' + a + ' + ' + (c - a) + ' = ' + c + '.' };
+  return { q: BOX + ' − ' + (c - a) + ' = ' + a, type: 'num', a: c, ex: 'Add them back together: ' + a + ' + ' + (c - a) + ' = ' + c + '.' };
+}
+function genTensOnes() {
+  var r = Math.random(), n;
+  if (r < 0.4) {
+    n = ri(21, 120);
+    return { q: 'What number do the blocks show?', vis: svgMab(0, Math.floor(n / 10), n % 10), type: 'num', a: n,
+      ex: Math.floor(n / 10) + ' tens and ' + (n % 10) + ' ones make ' + n + '.' };
+  }
+  if (r < 0.75) {
+    n = ri(19, 109);
+    var k = pick([[1, 'more'], [1, 'less'], [10, 'more'], [10, 'less']]), ans = k[1] === 'more' ? n + k[0] : n - k[0];
+    return { q: 'What is ' + k[0] + ' ' + k[1] + ' than ' + n + '?', type: 'num', a: ans,
+      ex: k[0] === 10 ? 'The tens digit changes: ' + n + ' → ' + ans + '.' : n + (k[1] === 'more' ? ' + 1 = ' : ' − 1 = ') + ans + '.' };
+  }
+  n = ri(21, 99);
+  return { q: n + ' is ' + BOX + ' tens and ' + (n % 10) + ' ones.', type: 'num', a: Math.floor(n / 10), ex: n + ' = ' + Math.floor(n / 10) * 10 + ' + ' + (n % 10) + '.' };
+}
+function genTens() {
+  var r = Math.random(), a, b, n, k;
+  if (r < 0.3) { a = ri(1, 8); b = ri(1, 9 - a); return { q: a * 10 + ' + ' + b * 10 + ' = ' + BOX, type: 'num', a: (a + b) * 10, ex: a + ' tens + ' + b + ' tens = ' + (a + b) + ' tens = ' + (a + b) * 10 + '.' }; }
+  if (r < 0.55) { a = ri(3, 10); b = ri(1, a - 1); return { q: a * 10 + ' − ' + b * 10 + ' = ' + BOX, type: 'num', a: (a - b) * 10, ex: a + ' tens − ' + b + ' tens = ' + (a - b) + ' tens = ' + (a - b) * 10 + '.' }; }
+  k = ri(1, 3);
+  if (r < 0.8) { n = ri(11, 99 - k * 10); return { q: n + ' + ' + k * 10 + ' = ' + BOX, type: 'num', a: n + k * 10, ex: 'Jump ' + k + ' ten' + (k > 1 ? 's' : '') + ' up from ' + n + ': ' + n + ' + ' + k * 10 + ' = ' + (n + k * 10) + '. The ones stay the same.' }; }
+  n = ri(k * 10 + 11, 99); return { q: n + ' − ' + k * 10 + ' = ' + BOX, type: 'num', a: n - k * 10, ex: 'Jump ' + k + ' ten' + (k > 1 ? 's' : '') + ' back from ' + n + ' to ' + (n - k * 10) + '. The ones stay the same.' };
+}
+function genBridge() {
+  var n, d;
+  if (Math.random() < 0.55) { n = ri(1, 8) * 10 + ri(5, 9); d = ri(11 - n % 10, 9); return { q: n + ' + ' + d + ' = ' + BOX, type: 'num', a: n + d, ex: bridgeAdd(n, d) }; }
+  n = ri(2, 9) * 10 + ri(1, 4); d = ri(n % 10 + 1, 9); return { q: n + ' − ' + d + ' = ' + BOX, type: 'num', a: n - d, ex: bridgeSub(n, d) };
+}
+function genTwoDigit() {
+  var a, b;
+  if (Math.random() < 0.55) {
+    a = ri(12, 68); b = ri(11, 99 - a);
+    var t = Math.floor(b / 10) * 10;
+    return { q: a + ' + ' + b + ' = ' + BOX, type: 'num', a: a + b, ex: a + ' + ' + t + ' = ' + (a + t) + ', then + ' + (b - t) + ' = ' + (a + b) + '.' };
+  }
+  a = ri(30, 99); b = ri(11, a - 5);
+  var t2 = Math.floor(b / 10) * 10;
+  return { q: a + ' − ' + b + ' = ' + BOX, type: 'num', a: a - b, ex: a + ' − ' + t2 + ' = ' + (a - t2) + ', then − ' + (b - t2) + ' = ' + (a - b) + '.' };
+}
+function genHundreds() {
+  var r = Math.random(), n, h, t, o;
+  if (r < 0.3) {
+    h = ri(1, 6); t = ri(0, 9); o = ri(0, 9); n = h * 100 + t * 10 + o;
+    return { q: 'What number do the blocks show?', vis: svgMab(h, t, o), type: 'num', a: n, ex: h + ' hundreds, ' + t + ' tens and ' + o + ' ones make ' + n + '.' };
+  }
+  if (r < 0.55) {
+    h = ri(1, 9); t = pick([0, ri(1, 9)]); o = pick([0, ri(1, 9)]); n = h * 100 + t * 10 + o;
+    return { q: h + ' hundreds, ' + t + ' tens and ' + o + ' ones = ' + BOX, type: 'num', a: n, ex: (h * 100) + ' + ' + (t * 10) + ' + ' + o + ' = ' + n + (t === 0 || o === 0 ? '. The zero holds the empty place.' : '.') };
+  }
+  if (r < 0.8) {
+    var k = pick([10, 100]), more = Math.random() < 0.5;
+    n = more ? ri(101, 999 - k) : ri(100 + k, 999);
+    // half the time, pick a number where the tens roll over (395 + 10, 403 − 10)
+    if (k === 10 && Math.random() < 0.5) n = more ? ri(1, 8) * 100 + 90 + ri(0, 9) : ri(2, 9) * 100 + ri(0, 9);
+    var ans = more ? n + k : n - k;
+    return { q: 'What is ' + k + ' ' + (more ? 'more' : 'less') + ' than ' + n + '?', type: 'num', a: ans, ex: n + (more ? ' + ' : ' − ') + k + ' = ' + ans + '. Watch the ' + (k === 10 ? 'tens' : 'hundreds') + ' digit.' };
+  }
+  var dg = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]); h = dg[0]; t = dg[1]; o = dg[2]; n = h * 100 + t * 10 + o; // all different digits, so the question is clear
+  var place = pick([['hundreds', h, 100], ['tens', t, 10], ['ones', o, 1]]);
+  return { q: 'In ' + n + ', what is the <b>' + place[1] + '</b> worth?', type: 'num', a: place[1] * place[2], ex: 'The ' + place[1] + ' is in the ' + place[0] + ' place, so it is worth ' + place[1] * place[2] + '.' };
+}
+function genArrays() {
+  var c = pick([2, 5, 10]), r = ri(2, 10), p = r * c, rep = [];
+  for (var i = 0; i < r; i++) rep.push(c);
+  var add = rep.length <= 6 ? rep.join(' + ') + ' = ' + p : 'Count by ' + c + 's ' + r + ' times: ' + p;
+  var x = Math.random();
+  if (x < 0.45) return { q: r + ' rows of ' + c + '. How many dots?', vis: svgArray(r, c), type: 'num', a: p, ex: add + '. So ' + r + ' × ' + c + ' = ' + p + '.' };
+  if (x < 0.75) return { q: r + ' × ' + c + ' = ' + BOX, vis: '', hint: svgArray(r, c), type: 'num', a: p, ex: add + '.' };
+  return { q: 'Share ' + p + ' lollies into ' + r + ' equal groups. How many in each group?', type: 'num', a: c, hint: svgArray(r, c), ex: r + ' groups of ' + c + ' make ' + p + ', so ' + p + ' ÷ ' + r + ' = ' + c + '.' };
+}
+function genHalves() {
+  var r = Math.random(), n;
+  if (r < 0.4) {
+    n = ri(6, 49); var t = Math.floor(n / 10) * 10, o = n % 10;
+    return { q: 'Double ' + n + ' = ' + BOX, type: 'num', a: n * 2, ex: o && t ? 'Double ' + t + ' is ' + t * 2 + ', double ' + o + ' is ' + o * 2 + '. ' + t * 2 + ' + ' + o * 2 + ' = ' + n * 2 + '.' : n + ' + ' + n + ' = ' + n * 2 + '.' };
+  }
+  if (r < 0.8) {
+    n = ri(4, 48) * 2;
+    return { q: 'Half of ' + n + ' = ' + BOX, type: 'num', a: n / 2, ex: 'Half of ' + n + ' is ' + n / 2 + ', because ' + n / 2 + ' + ' + n / 2 + ' = ' + n + '.' };
+  }
+  n = ri(2, 10) * 4;
+  return { q: 'A quarter of ' + n + ' = ' + BOX, type: 'num', a: n / 4, ex: 'Halve it twice: half of ' + n + ' is ' + n / 2 + ', half of ' + n / 2 + ' is ' + n / 4 + '.' };
+}
+function genMoney() {
+  if (Math.random() < 0.6) {
+    var pool = [5, 10, 20, 50, 100, 200], k = ri(2, 5), list = [], tot = 0;
+    for (var i = 0; i < k; i++) { var c = pick(pool); if (tot + c > 400) c = 5; list.push(c); tot += c; }
+    list.sort(function (a, b) { return b - a; });
+    var dollars = Math.floor(tot / 100), cents = tot % 100;
+    return { q: 'How many cents altogether?', vis: svgCoins(list), type: 'num', a: tot,
+      ex: list.map(function (v) { return v >= 100 ? (v / 100) + ' dollar' + (v > 100 ? 's' : '') + ' (' + v + 'c)' : v + 'c'; }).join(' + ') + ' = ' + tot + 'c' + (dollars ? ', which is $' + dollars + '.' + (cents < 10 ? '0' : '') + cents : '') + '.' };
+  }
+  var have = pick([50, 100, 200]), cost = ri(1, have / 5 - 1) * 5;
+  return { q: 'You have ' + (have >= 100 ? '$' + have / 100 : have + 'c') + '. A toy costs ' + cost + 'c. How much change, in cents?', type: 'num', a: have - cost,
+    ex: 'Count up from ' + cost + 'c to ' + have + 'c: that is ' + (have - cost) + 'c.' };
+}
+function clockName(h, m) {
+  var nx = h % 12 + 1;
+  return m === 0 ? h + " o'clock" : m === 15 ? 'quarter past ' + h : m === 30 ? 'half past ' + h : 'quarter to ' + nx;
+}
+function genClock() {
+  var h = ri(1, 12), m = pick([0, 15, 30, 45]), right = clockName(h, m);
+  var opts = [clockName(h, 0), clockName(h, 15), clockName(h, 30), clockName(h, 45)];
+  if (opts.indexOf(right) < 0) opts[0] = right;
+  return { q: 'What time is it?', vis: svgClock(h, m), type: 'choice', o: shuffle(opts), a: right,
+    ex: 'The long blue hand shows the minutes. ' + (m === 0 ? "Pointing at 12 means o'clock." : m === 15 ? 'Pointing at 3 means quarter past.' : m === 30 ? 'Pointing at 6 means half past.' : 'Pointing at 9 means quarter to the next hour.') };
+}
+function genPattern() {
+  var step = pick([2, 3, 4, 5, 10, 25, 100]), down = Math.random() < 0.3, start;
+  start = step === 100 ? ri(1, 5) * 100 + pick([0, 50]) : step === 25 ? ri(0, 8) * 25 : ri(1, 30);
+  if (down) start += step * 5;
+  var seq = [];
+  for (var i = 0; i < 5; i++) seq.push(start + (down ? -1 : 1) * step * i);
+  var gap = ri(1, 4), ans = seq[gap];
+  var shown = seq.map(function (v, k) { return k === gap ? BOX : v; }).join(', ');
+  return { q: 'What is missing?<br>' + shown, type: 'num', a: ans, ex: 'It goes ' + (down ? 'down' : 'up') + ' by ' + step + ' each time.' };
+}
+function genTimes() {
+  var t = pick([3, 4, 5, 10]), k = ri(2, 10), p = t * k, r = Math.random();
+  if (r < 0.55) return { q: k + ' × ' + t + ' = ' + BOX, type: 'num', a: p, hint: svgArray(k, t), ex: 'Count by ' + t + 's, ' + k + ' times: ' + p + '.' };
+  if (r < 0.8) return { q: t + ' × ' + BOX + ' = ' + p, type: 'num', a: k, ex: 'How many ' + t + 's make ' + p + '? ' + k + ' × ' + t + ' = ' + p + '.' };
+  return { q: p + ' ÷ ' + t + ' = ' + BOX, type: 'num', a: k, ex: p + ' shared into groups of ' + t + ' makes ' + k + ' groups, because ' + k + ' × ' + t + ' = ' + p + '.' };
+}
+function genThreeDigit() {
+  var a, b;
+  if (Math.random() < 0.55) {
+    a = ri(110, 650); b = ri(110, 999 - a);
+    if (Math.random() < 0.4) { a = Math.round(a / 10) * 10; b = Math.round(b / 10) * 10; }
+    var bh = Math.floor(b / 100) * 100, bt = Math.floor(b % 100 / 10) * 10, bo = b % 10;
+    return { q: a + ' + ' + b + ' = ' + BOX, type: 'num', a: a + b, ex: a + ' + ' + bh + ' = ' + (a + bh) + ', + ' + bt + ' = ' + (a + bh + bt) + (bo ? ', + ' + bo + ' = ' + (a + b) : '') + '.' };
+  }
+  a = ri(300, 999); b = ri(110, a - 100);
+  var h = Math.floor(b / 100) * 100, t = Math.floor(b % 100 / 10) * 10, o = b % 10;
+  return { q: a + ' − ' + b + ' = ' + BOX, type: 'num', a: a - b, ex: a + ' − ' + h + ' = ' + (a - h) + ', − ' + t + ' = ' + (a - h - t) + (o ? ', − ' + o + ' = ' + (a - b) : '') + '.' };
+}
+function genTeaser() {
+  var r = Math.random();
+  if (r < 0.4) {
+    var t = ri(2, 9), o = ri(1, 9), n = t * 10 + o;
+    return { q: 'Riddle: I have ' + t + ' tens. My two digits add up to ' + (t + o) + '. What number am I?', type: 'num', a: n, ex: t + ' + ' + o + ' = ' + (t + o) + ', so the ones digit is ' + o + '. The number is ' + n + '.' };
+  }
+  if (r < 0.75) {
+    var a = ri(6, 15), b = ri(3, 12), c = ri(2, a + b - 2);
+    return { q: 'Make both sides equal:<br>' + a + ' + ' + b + ' = ' + c + ' + ' + BOX, type: 'num', a: a + b - c, ex: a + ' + ' + b + ' = ' + (a + b) + '. ' + c + ' + ' + (a + b - c) + ' = ' + (a + b) + ' too.' };
+  }
+  var m = ri(101, 999);
+  return { q: 'Is ' + m + ' odd or even?', type: 'choice', o: ['odd', 'even'], a: m % 2 ? 'odd' : 'even', ex: 'Look at the ones digit: ' + (m % 10) + ' is ' + (m % 2 ? 'odd' : 'even') + ', so ' + m + ' is ' + (m % 2 ? 'odd' : 'even') + '.' };
+}
+
+var LEVELS = [
+  { name: 'Facts to 20', yr: 'Year 1', gen: genFacts },
+  { name: 'Missing numbers', yr: 'Year 1', gen: genMissing },
+  { name: 'Tens and ones to 120', yr: 'Year 1', gen: genTensOnes },
+  { name: 'Adding and taking tens', yr: 'Year 1–2', gen: genTens },
+  { name: 'Jumping through ten', yr: 'Year 2', gen: genBridge },
+  { name: 'Two-digit sums', yr: 'Year 2', gen: genTwoDigit },
+  { name: 'Hundreds, tens and ones', yr: 'Year 2', gen: genHundreds },
+  { name: 'Groups and arrays (×2, ×5, ×10)', yr: 'Year 2', gen: genArrays },
+  { name: 'Doubles, halves and quarters', yr: 'Year 2', gen: genHalves },
+  { name: 'Money', yr: 'Year 2', gen: genMoney },
+  { name: 'Telling the time', yr: 'Year 2', gen: genClock },
+  { name: 'Number patterns', yr: 'Year 2–3', gen: genPattern },
+  { name: 'Times tables ×3 ×4 ×5 ×10', yr: 'Year 3', gen: genTimes },
+  { name: 'Three-digit sums', yr: 'Year 3', gen: genThreeDigit }
+];
+
+(function () {
+  var KEY = 'mission.v1';
+  var MISSION = ['sounds', 'spell', 'read', 'maths'];
+  var META = {
+    sounds: { name: 'Speed sounds', ic: '🔤', col: 'var(--sounds)', n: 8 },
+    spell: { name: 'Spell it', ic: '✏️', col: 'var(--spell)', n: 5 },
+    read: { name: 'Read and think', ic: '📖', col: 'var(--read)', n: 5 },
+    maths: { name: 'Number challenge', ic: '🔢', col: 'var(--maths)', n: 10 }
+  };
+  var S, run = null, holdTimer = null, held = false;
+
+  function $(id) { return document.getElementById(id); }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function dkey(d) { d = d || new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function mark(s) { return esc(s).replace(/\[([^\]]+)\]/g, '<b>$1</b>'); }
+  function plain(s) { return s.replace(/[\[\]]/g, ''); }
+  function showG(g) { return g.replace('_', '‑'); }
+
+  function fresh() {
+    var order = [];
+    for (var i = 0; i < STICKERS.length; i++) order.push(i);
+    return { setup: false, name: '', stage: 7.4, rate: 0.85, mathLevel: 5, sounds: {}, words: {}, reads: {}, mstats: {}, days: {}, stickers: [], order: shuffle(order) };
+  }
+  try { S = JSON.parse(localStorage.getItem(KEY)); } catch (e) { S = null; }
+  if (!S || !S.days) S = fresh();
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  function today() { var k = dkey(); if (!S.days[k]) S.days[k] = { done: {} }; return S.days[k]; }
+  function missionDone(d) { return d && d.done && MISSION.every(function (m) { return d.done[m]; }); }
+  function streak() {
+    var n = 0, d = new Date();
+    if (!missionDone(S.days[dkey(d)])) d.setDate(d.getDate() - 1);
+    while (missionDone(S.days[dkey(d)])) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  function nm() { return S.name ? esc(S.name) : 'Explorer'; }
+
+  /* ---------- speech ---------- */
+  var voice = null;
+  function findVoice() {
+    if (!window.speechSynthesis) return;
+    var v = speechSynthesis.getVoices() || [];
+    for (var i = 0; i < v.length; i++) if (/en[-_]AU/i.test(v[i].lang)) { voice = v[i]; return; }
+    for (i = 0; i < v.length; i++) if (/en[-_]GB/i.test(v[i].lang)) { voice = v[i]; return; }
+  }
+  if (window.speechSynthesis) { findVoice(); speechSynthesis.onvoiceschanged = findVoice; }
+  function speak(t) {
+    if (!window.speechSynthesis) return;
+    try {
+      speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(t);
+      u.lang = 'en-AU'; u.rate = S.rate || 0.85;
+      if (voice) u.voice = voice;
+      speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  /* ---------- picking practice items ---------- */
+  function weighted(pool, weightFn, n) {
+    var items = pool.map(function (p) { return { p: p, w: weightFn(p) * (0.5 + Math.random()) }; });
+    items.sort(function (a, b) { return b.w - a.w; });
+    return items.slice(0, n).map(function (x) { return x.p; });
+  }
+  function recW(rec, st) { rec = rec || { b: 0, m: 0 }; var b = Math.min(rec.b || 0, 4); return (5 - b) * (5 - b) + (rec.m ? 4 : 0) + (st === S.stage ? 5 : 0); }
+
+  /* ---------- top bar ---------- */
+  function top(title, opts) {
+    opts = opts || {};
+    var h = opts.home ? '<button class="tbtn" data-a="home" aria-label="Home">⌂ Home</button>' : '';
+    h += '<h1>' + title + '</h1>';
+    if (opts.dots) {
+      var d = today();
+      h += '<div class="dots">' + MISSION.map(function (m) { return '<span class="' + (d.done[m] ? 'on' : (run && run.key === m ? 'cur' : '')) + '"></span>'; }).join('') + '</div>';
+    }
+    if (opts.gear) h += '<button class="tbtn" id="gear" aria-label="Grown-ups (press and hold)">⚙︎</button>';
+    $('top').innerHTML = h;
+    if (opts.gear) bindHold();
+  }
+  function bindHold() {
+    var g = $('gear');
+    function startH(e) { held = false; clearTimeout(holdTimer); holdTimer = setTimeout(function () { held = true; parentView(); }, 1500); }
+    function endH() { clearTimeout(holdTimer); }
+    g.addEventListener('touchstart', startH, { passive: true }); g.addEventListener('mousedown', startH);
+    g.addEventListener('touchend', endH); g.addEventListener('mouseup', endH); g.addEventListener('mouseleave', endH);
+  }
+
+  /* ---------- home ---------- */
+  function home() {
+    run = null;
+    if (!S.setup) return setupView();
+    var d = today(), next = null;
+    for (var i = 0; i < MISSION.length; i++) if (!d.done[MISSION[i]]) { next = MISSION[i]; break; }
+    top('Daily Mission', { gear: true });
+    var started = MISSION.some(function (m) { return d.done[m]; });
+    var hr = new Date().getHours();
+    var greet = hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening';
+    var h = '<div class="center"><div class="hello">' + greet + ', ' + nm() + '!</div><p class="sub">' +
+      (next ? 'Four stops on today’s mission. Let’s go!' : 'You finished today’s mission. Brilliant work!') + '</p></div>';
+    h += '<div class="stops">' + MISSION.map(function (m) {
+      var M = META[m];
+      return '<button class="stop' + (d.done[m] ? ' done' : '') + (m === next ? ' next' : '') + '" style="background:' + M.col + '" data-a="start" data-k="' + m + '">' +
+        '<span class="ic">' + M.ic + '</span><span class="nm">' + M.name + '</span><span class="st">' + (d.done[m] ? 'Done!' : m === next ? 'Up next' : '') + '</span></button>';
+    }).join('') + '</div>';
+    h += '<div class="center">' + (next
+      ? '<button class="go" data-a="start" data-k="' + next + '">' + (started ? 'Keep going 🚀' : 'Start mission 🚀') + '</button>'
+      : '<button class="go finished" data-a="book">Mission complete! ⭐</button>') + '</div>';
+    var st = streak();
+    h += '<div class="homebar">' + (st ? '<span class="streak">🔥 ' + st + ' day' + (st > 1 ? 's' : '') + ' in a row</span>' : '') +
+      '<button class="pill" data-a="book">Sticker book (' + S.stickers.length + ')</button></div>';
+    h += '<div class="free">Extra practice: ' + MISSION.map(function (m) { return '<button data-a="free" data-k="' + m + '">' + META[m].name + '</button>'; }).join(' ') + '</div>';
+    $('main').innerHTML = h;
+  }
+
+  /* ---------- first-time setup ---------- */
+  function levelOptions(sel) {
+    return LEVELS.map(function (L, i) { return '<option value="' + (i + 1) + '"' + (i + 1 === sel ? ' selected' : '') + '>Level ' + (i + 1) + ': ' + esc(L.name) + ' (' + L.yr + ')</option>'; }).join('');
+  }
+  function setupView() {
+    top('Grown-up setup');
+    $('main').innerHTML = '<div class="card pa" style="max-width:760px;margin:0 auto">' +
+      '<h2 style="margin-top:0">Welcome!</h2><p>A few things before the first mission. You can change these later by pressing and holding ⚙︎ on the home screen.</p>' +
+      '<h2>Child’s name</h2><input class="in" id="sName" maxlength="20" autocomplete="off" value="' + esc(S.name) + '">' +
+      '<h2>Little Learners stage</h2><select class="in" id="sStage">' + [7.1, 7.2, 7.3, 7.4].map(function (s) { return '<option' + (s === S.stage ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+      '<p>Words only use sounds up to this stage.</p>' +
+      '<h2>Maths starting level</h2><select class="in" id="sLevel" style="width:100%">' + levelOptions(S.mathLevel) + '</select>' +
+      '<p>It moves up by itself when he gets 9 of his last 10 right at his level.</p>' +
+      '<h2>Voice</h2><button class="pill" data-a="testVoice">🔊 Test the voice</button><p>If you hear nothing, check the iPad isn’t on silent (the side switch) and the volume is up.</p>' +
+      '<div class="row" style="margin-top:22px"><button class="btn good" data-a="saveSetup">Done</button></div></div>';
+  }
+
+  /* ---------- activities ---------- */
+  function start(key, mode) {
+    var items;
+    if (key === 'sounds') {
+      var pool = SOUNDS.filter(function (s) { return s.st <= S.stage; });
+      items = weighted(pool, function (s) { return recW(S.sounds[s.g], s.st); }, META.sounds.n);
+    } else if (key === 'spell') {
+      var wp = WORDS.filter(function (w) { return w[2] <= S.stage; });
+      items = weighted(wp, function (w) { return recW(S.words[plain(w[0])], w[2]); }, META.spell.n).map(function (w) { return { mk: w[0], w: plain(w[0]), s: w[1] }; });
+    } else if (key === 'read') {
+      var byT = function (t) { return READS.filter(function (r) { return t.indexOf(r.t) >= 0; }); };
+      var seen = function (r) { return S.reads[r.q + r.t] || 0; };
+      var pickFrom = function (list, n) { return shuffle(list).sort(function (a, b) { return seen(a) - seen(b); }).slice(0, n); };
+      items = shuffle(pickFrom(byT('s'), 2).concat(pickFrom(byT('p'), 2), pickFrom(byT('om'), 1)));
+    } else {
+      items = mathSet();
+    }
+    run = { key: key, mode: mode, items: items, i: 0, score: 0, buf: '', tries: 0, answered: false, levelUp: false };
+    show();
+  }
+  function show() {
+    var M = META[run.key];
+    top(M.ic + ' ' + M.name, { home: true, dots: run.mode === 'mission' });
+    if (run.i >= run.items.length) return finish();
+    run.buf = ''; run.tries = 0; run.answered = false;
+    ({ sounds: showSound, spell: showSpell, read: showRead, maths: showMath })[run.key]();
+  }
+  function progress(label) { return '<div class="prog">' + label + ' ' + (run.i + 1) + ' of ' + run.items.length + '</div>'; }
+  function nextBtn() { return '<div class="row" style="margin-top:16px"><button class="btn" data-a="next">' + (run.i + 1 < run.items.length ? 'Next →' : 'Finish ⭐') + '</button></div>'; }
+
+  /* Speed sounds */
+  function showSound() {
+    var s = run.items[run.i];
+    $('main').innerHTML = progress('Sound') + '<div class="card center" style="max-width:760px;margin:0 auto;width:100%">' +
+      '<div class="tag">Say the sound!</div><div class="graph">' + esc(showG(s.g)) + '</div>' +
+      '<div class="ex" id="ex"></div><button class="hint" data-a="soundHint">Show me a word</button></div>' +
+      '<div class="spacer"></div><div class="row" style="margin-top:16px"><button class="btn warn" data-a="sound" data-v="0">Not yet</button><button class="btn good" data-a="sound" data-v="1">Got it ✓</button></div>';
+  }
+  function answerSound(ok) {
+    var s = run.items[run.i], r = S.sounds[s.g] || { b: 0, m: 0 };
+    if (ok) { r.b = Math.min((r.b || 0) + 1, 5); run.score++; } else { r.b = 0; r.m = (r.m || 0) + 1; }
+    S.sounds[s.g] = r; save();
+    run.i++; show();
+  }
+
+  /* Spell it */
+  var KEYS = ['abcdefghi', 'jklmnopqr', 'stuvwxyz'];
+  function sayWord() { var it = run.items[run.i]; speak(it.w + '. ' + it.s + ' ' + it.w + '.'); }
+  function showSpell() {
+    var it = run.items[run.i];
+    var kb = KEYS.map(function (r) { return '<div class="row">' + r.split('').map(function (c) { return '<button class="key" data-a="key" data-v="' + c + '">' + c + '</button>'; }).join('') + '</div>'; }).join('');
+    kb += '<div class="row"><button class="key wide" data-a="key" data-v="back">⌫</button><button class="btn" style="background:var(--spell)" data-a="checkSpell">Check</button></div>';
+    $('main').innerHTML = progress('Word') + '<div class="center"><button class="speak" data-a="say" aria-label="Hear the word">🔊</button><div class="tag" style="margin-top:6px">Listen, then spell the word</div></div>' +
+      '<div class="boxes" id="boxes"></div><div id="fb"></div><div class="kb" id="kb">' + kb + '</div>';
+    drawBoxes(); sayWord();
+  }
+  function drawBoxes() {
+    var it = run.items[run.i], h = '';
+    for (var i = 0; i < it.w.length; i++) h += '<span class="' + (run.buf[i] ? 'f' : '') + '">' + esc(run.buf[i] || '') + '</span>';
+    $('boxes').innerHTML = h;
+  }
+  function checkSpell() {
+    var it = run.items[run.i], r = S.words[it.w] || { b: 0, m: 0 }, ok = run.buf === it.w;
+    if (!run.buf) return;
+    if (ok) {
+      if (run.tries === 0) { run.score++; r.b = Math.min((r.b || 0) + 1, 5); }
+      S.words[it.w] = r; save();
+      $('fb').innerHTML = '<div class="fb ok"><b>Yes! ⭐</b><span class="word" style="font-size:40px">' + mark(it.mk) + '</span></div>' + nextBtn();
+      $('kb').style.display = 'none'; run.answered = true;
+    } else if (run.tries === 0) {
+      run.tries = 1; r.b = 0; r.m = (r.m || 0) + 1; S.words[it.w] = r; save();
+      $('fb').innerHTML = '<div class="fb no"><b>Nearly! Have another go.</b>Listen again and look at each sound.</div>';
+      run.buf = ''; drawBoxes(); sayWord();
+    } else {
+      $('fb').innerHTML = '<div class="fb no"><b>It’s spelt like this:</b><span class="word" style="font-size:40px">' + mark(it.mk) + '</span><br>Look at the <b style="color:var(--sounds)">coloured</b> letters. We’ll try it again soon.</div>' + nextBtn();
+      $('kb').style.display = 'none'; run.answered = true;
+    }
+  }
+
+  /* Read and think */
+  function showRead() {
+    var it = run.items[run.i], q, opts;
+    if (it.t === 's') { q = '<div class="tag">Read it out loud. Does it make sense?</div><div class="sent">' + esc(it.q) + '</div>'; opts = [['Yes 👍', 'true', 'yes'], ['No 👎', 'false', 'no']]; }
+    else if (it.t === 'p') { q = '<div class="tag">Which word fits?</div><div class="sent">' + esc(it.q).replace('___', '<span class="gap">&nbsp;</span>') + '</div>'; opts = it.o.map(function (o) { return [esc(o), o, '']; }); }
+    else { q = '<div class="tag">' + (it.t === 'o' ? 'Which word means the opposite of' : 'Which word means the same as') + '</div><div class="sent"><b style="color:var(--read)">' + esc(it.q) + '</b></div>'; opts = shuffle(it.o).map(function (o) { return [esc(o), o, '']; }); }
+    $('main').innerHTML = progress('Question') + '<div class="card center" style="max-width:900px;margin:0 auto;width:100%">' + q +
+      '<div class="row" id="opts">' + opts.map(function (o) { return '<button class="choice ' + o[2] + '" data-a="readAns" data-v="' + esc(o[1]) + '">' + o[0] + '</button>'; }).join('') + '</div><div id="fb"></div></div>';
+  }
+  function answerRead(v, el) {
+    if (run.answered) return;
+    var it = run.items[run.i], right = String(it.a), ok = v === right;
+    run.answered = true;
+    var bs = document.querySelectorAll('#opts .choice');
+    for (var i = 0; i < bs.length; i++) { var bv = bs[i].getAttribute('data-v'); if (bv === right) bs[i].className += ' right'; else if (bs[i] === el) bs[i].className += ' wrong'; }
+    if (ok) run.score++;
+    S.reads[it.q + it.t] = Date.now(); save();
+    var why = '';
+    if (it.t === 's') why = ok ? '' : (it.a ? 'It does make sense.' : 'That would be silly!');
+    else if (it.t === 'p') why = ok ? '' : 'The word is “' + esc(it.a) + '”.';
+    else why = ok ? '' : '“' + esc(it.a) + '” is the ' + (it.t === 'o' ? 'opposite of' : 'same as') + ' “' + esc(it.q) + '”.';
+    $('fb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '"><b>' + (ok ? 'Yes! ⭐' : 'Not this time.') + '</b>' + why + '</div>' + nextBtn();
+  }
+
+  /* Number challenge */
+  function mathSet() {
+    var L = S.mathLevel, plan = ['L', 'L', 'L', 'L', 'R', 'L', 'L', 'R', 'L', 'C'], out = [], seen = {};
+    var dayN = Math.floor(Date.now() / 864e5);
+    for (var i = 0; i < plan.length; i++) {
+      var lv = L, kind = 'main', gen;
+      if (plan[i] === 'R' && L > 1) { lv = ri(Math.max(1, L - 4), L - 1); kind = 'review'; }
+      if (plan[i] === 'C') { kind = 'challenge'; lv = L < LEVELS.length && dayN % 2 ? L + 1 : 0; }
+      gen = lv ? LEVELS[lv - 1].gen : genTeaser;
+      var q, tries = 0;
+      do { q = gen(); tries++; } while (seen[q.q] && tries < 20);
+      seen[q.q] = 1;
+      out.push({ lv: lv, kind: kind, q: q });
+    }
+    return out;
+  }
+  function showMath() {
+    var it = run.items[run.i], q = it.q, badge;
+    badge = it.lv ? '<span class="lvl">Level ' + it.lv + ': ' + esc(LEVELS[it.lv - 1].name) + '</span>' : '<span class="lvl">Brain teaser</span>';
+    if (it.kind === 'challenge') badge += '<span class="star">⭐ Challenge</span>';
+    var longQ = q.q.replace(/<[^>]+>/g, '').length > 34;
+    var inline = q.type !== 'choice' && q.q.indexOf('class="blank"') >= 0;
+    var qh = inline ? q.q.replace('<span class="blank">?</span>', '<span class="blank" id="ans">?</span>') : q.q;
+    var h = progress('Question') + '<div class="center">' + badge + '<div class="mq' + (longQ ? ' small' : '') + '">' + qh + '</div>' + (q.vis || '') + '<div id="hintv"></div></div>';
+    if (q.type === 'choice') {
+      h += '<div class="row" id="opts">' + q.o.map(function (o) { return '<button class="choice" data-a="mathChoice" data-v="' + esc(o) + '">' + esc(o) + '</button>'; }).join('') + '</div>';
+    } else {
+      var keys = ['1', '2', '3', '4', '5', 'back', '6', '7', '8', '9', '0', 'ok'];
+      h += '<div class="center">' + (inline ? '' : '<span class="ans" id="ans">?</span>') + (q.hint ? '<br><button class="hint" data-a="mathHint">Show me a picture</button>' : '') + '</div>' +
+        '<div class="pad" id="pad">' + keys.map(function (k) { return '<button class="' + (k === 'ok' ? 'ok' : '') + '" data-a="num" data-v="' + k + '">' + (k === 'back' ? '⌫' : k === 'ok' ? '✓' : k) + '</button>'; }).join('') + '</div>';
+    }
+    h += '<div id="fb"></div>';
+    $('main').innerHTML = h;
+  }
+  function setAns() { if ($('ans')) $('ans').textContent = run.buf || '?'; }
+  function recordMath(lv, ok) {
+    if (!lv) return;
+    var a = S.mstats[lv] || [];
+    a.push(ok ? 1 : 0);
+    if (a.length > 12) a = a.slice(-12);
+    S.mstats[lv] = a; save();
+  }
+  function answerMath(v, el) {
+    if (run.answered) return;
+    var it = run.items[run.i], q = it.q, ok = q.type === 'choice' ? v === q.a : Number(v) === q.a;
+    if (!ok && run.tries === 0) {
+      run.tries = 1;
+      if (el) el.className += ' wrong';
+      $('fb').innerHTML = '<div class="fb no"><b>Not quite. Have another go!</b>' + (q.hint ? 'Try the picture to help.' : '') + '</div>';
+      run.buf = ''; setAns();
+      return;
+    }
+    run.answered = true;
+    if (ok && run.tries === 0) run.score++;
+    recordMath(it.lv, ok && run.tries === 0);
+    if ($('pad')) $('pad').style.display = 'none';
+    var bs = document.querySelectorAll('#opts .choice');
+    for (var i = 0; i < bs.length; i++) if (bs[i].getAttribute('data-v') === String(q.a)) bs[i].className = 'choice right';
+    $('fb').innerHTML = '<div class="fb ' + (ok ? 'ok' : 'no') + '"><b>' + (ok ? (run.tries ? 'Got it! ⭐' : 'Correct! ⭐') : 'The answer is ' + esc(q.a) + '.') + '</b>' + esc(q.ex) + '</div>' + nextBtn();
+  }
+  function checkLevelUp() {
+    var L = S.mathLevel, a = (S.mstats[L] || []).slice(-10), sum = 0;
+    for (var i = 0; i < a.length; i++) sum += a[i];
+    if (a.length >= 10 && sum >= 9 && L < LEVELS.length) { S.mathLevel = L + 1; save(); return true; }
+    return false;
+  }
+
+  /* ---------- finishing ---------- */
+  function finish() {
+    var M = META[run.key], d = today(), total = run.items.length;
+    if (run.key === 'maths') run.levelUp = checkLevelUp();
+    var lvlMsg = run.levelUp ? '<div class="fb ok" style="max-width:640px"><b>🎉 Level up!</b>New level: ' + S.mathLevel + ' – ' + esc(LEVELS[S.mathLevel - 1].name) + '</div>' : '';
+    if (run.mode === 'mission') {
+      d.done[run.key] = true;
+      if (run.key === 'maths') d.maths = run.score + '/' + total;
+      save();
+      if (missionDone(d) && d.sticker == null) {
+        d.sticker = S.order[S.stickers.length % S.order.length];
+        S.stickers.push(d.sticker); save();
+        return complete(lvlMsg);
+      }
+    }
+    var nextKey = null;
+    if (run.mode === 'mission') for (var i = 0; i < MISSION.length; i++) if (!d.done[MISSION[i]]) { nextKey = MISSION[i]; break; }
+    top(M.ic + ' ' + M.name, { home: true, dots: run.mode === 'mission' });
+    $('main').innerHTML = '<div class="center" style="margin-top:20px"><div class="trophy">' + (run.score >= total * 0.8 ? '🏆' : '👍') + '</div>' +
+      '<div class="hello">' + M.name + ' done!</div><p class="sub" style="font-size:24px">' + run.score + ' out of ' + total + ' first time</p>' + lvlMsg +
+      '<div class="row" style="margin-top:22px">' +
+      (nextKey ? '<button class="go" data-a="start" data-k="' + nextKey + '">Next: ' + META[nextKey].name + ' ' + META[nextKey].ic + '</button>'
+        : run.mode === 'free' ? '<button class="btn alt" data-a="free" data-k="' + run.key + '">Again</button><button class="btn" data-a="home">Home</button>'
+        : '<button class="btn" data-a="home">Home</button>') + '</div></div>';
+    speak(run.score >= total * 0.8 ? 'Brilliant!' : 'Well done!');
+  }
+  function complete(lvlMsg) {
+    top('Mission complete!', { home: true });
+    var st = streak();
+    $('main').innerHTML = '<div class="center" style="margin-top:6px"><div class="hello">Mission complete, ' + nm() + '!</div>' +
+      '<p class="sub">You earned a new sticker:</p><div class="sticker">' + STICKERS[S.stickers[S.stickers.length - 1]] + '</div>' +
+      '<p class="sub" style="margin-top:12px">' + S.stickers.length + ' sticker' + (S.stickers.length > 1 ? 's' : '') + ' collected' + (st > 1 ? ' · 🔥 ' + st + ' days in a row' : '') + '</p>' + (lvlMsg || '') +
+      '<div class="row" style="margin-top:16px"><button class="btn alt" data-a="book">Sticker book</button><button class="btn" data-a="home">Home</button></div></div>';
+    confetti();
+    speak('Mission complete! Well done' + (S.name ? ', ' + S.name : '') + '!');
+  }
+  function confetti() {
+    var cols = ['#ff6b4a', '#2f8fe8', '#7a5cf0', '#0fa784', '#ffd166'];
+    for (var i = 0; i < 40; i++) {
+      var c = document.createElement('div');
+      c.className = 'conf';
+      c.style.left = Math.random() * 100 + 'vw';
+      c.style.background = cols[i % cols.length];
+      c.style.webkitAnimationDelay = c.style.animationDelay = (Math.random() * 0.8) + 's';
+      document.body.appendChild(c);
+      setTimeout((function (el) { return function () { if (el.parentNode) el.parentNode.removeChild(el); }; })(c), 3800);
+    }
+  }
+  function book() {
+    run = null;
+    top('Sticker book', { home: true });
+    var n = S.stickers.length, page = n % STICKERS.length === 0 && n ? STICKERS.length : n % STICKERS.length, h = '';
+    var have = {};
+    var startAt = n - page;
+    for (var i = startAt; i < n; i++) have[S.stickers[i]] = 1;
+    for (i = 0; i < S.order.length; i++) { var idx = S.order[i]; h += have[idx] ? '<div>' + STICKERS[idx] + '</div>' : '<div class="lock">?</div>'; }
+    $('main').innerHTML = '<div class="center"><div class="hello">' + nm() + '’s stickers</div><p class="sub">' + n + ' collected' + (n >= STICKERS.length ? ' · page ' + (Math.floor((n - 1) / STICKERS.length) + 1) : '') + '. Finish a mission to get the next one.</p></div><div class="book">' + h + '</div>';
+  }
+
+  /* ---------- grown-ups ---------- */
+  function parentView() {
+    run = null;
+    top('Grown-ups', { home: true });
+    var L = S.mathLevel, a = S.mstats[L] || [], sum = 0;
+    for (var i = 0; i < a.length; i++) sum += a[i];
+    var lv = LEVELS.map(function (x, i) {
+      return '<div class="lv' + (i + 1 === L ? ' cur' : '') + '"><span class="y">' + x.yr + '</span><span style="flex:1">' + (i + 1) + '. ' + esc(x.name) + '</span>' +
+        (i + 1 === L ? '<b>current</b>' : '<button class="pill" style="height:40px" data-a="setLevel" data-v="' + (i + 1) + '">Use</button>') + '</div>';
+    }).join('');
+    var tough = function (obj, label) {
+      var list = Object.keys(obj).filter(function (k) { return obj[k].m && (obj[k].b || 0) < 3; }).sort(function (x, y) { return obj[y].m - obj[x].m; }).slice(0, 12);
+      return list.length ? '<div class="chipr">' + list.map(function (k) { return '<span>' + esc(label ? showG(k) : k) + '</span>'; }).join('') + '</div>' : '<p>Nothing tricky yet.</p>';
+    };
+    var days = '', d = new Date();
+    d.setDate(d.getDate() - 13);
+    for (i = 0; i < 14; i++) {
+      var k = dkey(d), x = S.days[k], cls = missionDone(x) ? 'd' : (x && Object.keys(x.done || {}).length ? 'p' : '');
+      days += '<span class="' + cls + '" title="' + k + '">' + d.getDate() + '</span>';
+      d.setDate(d.getDate() + 1);
+    }
+    var note = a.length >= 6 && sum / a.length < 0.6 ? 'He’s finding this level hard (' + sum + ' of his last ' + a.length + '). Consider going down a level for a while.' :
+      'Last ' + a.length + ' at this level: ' + sum + ' right' + (a.length ? '' : ' (none yet)') + '. Moves up after 9 of the last 10.';
+    $('main').innerHTML = '<div class="pa" style="max-width:980px;margin:0 auto;width:100%"><div class="cols"><div>' +
+      '<h2 style="margin-top:0">Last 14 days</h2><div class="days14">' + days + '</div><p>Dark green: full mission. Light green: part done.</p>' +
+      '<h2>Sounds to practise</h2>' + tough(S.sounds, true) +
+      '<h2>Spellings to practise</h2>' + tough(S.words, false) +
+      '<h2>Settings</h2><p>Name</p><input class="in" id="pName" maxlength="20" value="' + esc(S.name) + '">' +
+      '<p style="margin-top:10px">Little Learners stage</p><select class="in" id="pStage">' + [7.1, 7.2, 7.3, 7.4].map(function (s) { return '<option' + (s === S.stage ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select>' +
+      '<p style="margin-top:10px">Speaking speed</p><select class="in" id="pRate"><option value="0.7"' + (S.rate < 0.8 ? ' selected' : '') + '>Slow</option><option value="0.85"' + (S.rate >= 0.8 && S.rate < 0.95 ? ' selected' : '') + '>Normal</option><option value="1"' + (S.rate >= 0.95 ? ' selected' : '') + '>Quick</option></select> ' +
+      '<button class="pill" data-a="testVoice">🔊 Test</button>' +
+      '<div class="row" style="justify-content:flex-start;margin-top:16px"><button class="btn good" style="margin-left:0" data-a="saveParent">Save</button></div>' +
+      '<h2>Start again</h2><p>Clears all progress, stickers and history on this iPad.</p><button class="pill" data-a="reset" id="resetB">Reset everything</button>' +
+      '</div><div><h2 style="margin-top:0">Maths level</h2><p>' + note + '</p>' + lv + '</div></div></div>';
+  }
+
+  /* ---------- taps ---------- */
+  document.addEventListener('click', function (e) {
+    var el = e.target.closest ? e.target.closest('[data-a]') : null;
+    if (!el) {
+      if (e.target.closest && e.target.closest('#gear') && !held) {
+        var g = $('gear'); g.textContent = 'Hold'; setTimeout(function () { if ($('gear')) $('gear').textContent = '⚙︎'; }, 1500);
+      }
+      return;
+    }
+    var a = el.getAttribute('data-a'), v = el.getAttribute('data-v'), k = el.getAttribute('data-k');
+    if (a === 'home') home();
+    else if (a === 'start') start(k, 'mission');
+    else if (a === 'free') start(k, 'free');
+    else if (a === 'book') book();
+    else if (a === 'next') { run.i++; show(); }
+    else if (a === 'sound') answerSound(v === '1');
+    else if (a === 'soundHint') { $('ex').innerHTML = run.items[run.i].ex.map(mark).join(' &nbsp; '); el.style.visibility = 'hidden'; }
+    else if (a === 'say') sayWord();
+    else if (a === 'key') {
+      if (run.answered) return;
+      var it = run.items[run.i];
+      if (v === 'back') run.buf = run.buf.slice(0, -1); else if (run.buf.length < it.w.length) run.buf += v;
+      drawBoxes();
+    }
+    else if (a === 'checkSpell') checkSpell();
+    else if (a === 'readAns') answerRead(v, el);
+    else if (a === 'mathChoice') answerMath(v, el);
+    else if (a === 'mathHint') { $('hintv').innerHTML = run.items[run.i].q.hint; el.style.display = 'none'; }
+    else if (a === 'num') {
+      if (run.answered) return;
+      if (v === 'ok') { if (run.buf) answerMath(run.buf); return; }
+      if (v === 'back') run.buf = run.buf.slice(0, -1); else if (run.buf.length < 4) run.buf = (run.buf === '0' ? '' : run.buf) + v;
+      setAns();
+    }
+    else if (a === 'testVoice') speak('Hello' + (S.name ? ' ' + S.name : '') + '! Can you spell the word night? The moon is out at night.');
+    else if (a === 'saveSetup') {
+      S.name = $('sName').value.replace(/^\s+|\s+$/g, ''); S.stage = +$('sStage').value; S.mathLevel = +$('sLevel').value; S.setup = true; save(); home();
+    }
+    else if (a === 'saveParent') {
+      S.name = $('pName').value.replace(/^\s+|\s+$/g, ''); S.stage = +$('pStage').value; S.rate = +$('pRate').value; save(); home();
+    }
+    else if (a === 'setLevel') { S.mathLevel = +v; save(); parentView(); }
+    else if (a === 'reset') {
+      if (el.getAttribute('data-sure')) { S = fresh(); save(); home(); }
+      else { el.setAttribute('data-sure', '1'); el.textContent = 'Tap again to reset everything'; el.style.color = '#c62f22'; }
+    }
+  });
+
+  /* Physical keyboard support (for testing on a computer) */
+  document.addEventListener('keydown', function (e) {
+    if (!run || run.answered || /INPUT|SELECT/.test((e.target.tagName || ''))) return;
+    var k = e.key;
+    if (run.key === 'spell') {
+      if (/^[a-z]$/.test(k) && run.buf.length < run.items[run.i].w.length) { run.buf += k; drawBoxes(); }
+      else if (k === 'Backspace') { run.buf = run.buf.slice(0, -1); drawBoxes(); }
+      else if (k === 'Enter') checkSpell();
+    } else if (run.key === 'maths' && $('ans')) {
+      if (/^[0-9]$/.test(k) && run.buf.length < 4) { run.buf = (run.buf === '0' ? '' : run.buf) + k; setAns(); }
+      else if (k === 'Backspace') { run.buf = run.buf.slice(0, -1); setAns(); }
+      else if (k === 'Enter' && run.buf) answerMath(run.buf);
+    }
+  });
+
+  home();
+})();
+
+</script>
+</body>
+</html>
