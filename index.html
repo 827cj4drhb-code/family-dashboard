@@ -66,7 +66,7 @@ main{flex:1;display:flex;flex-direction:column;padding:12px 14px 12px;min-height
 .wx b{color:var(--ink);font-weight:700;margin-right:3px}
 .wx .rain{color:#2f7fd6;margin-left:5px;font-weight:600}
 .evs{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:6px 6px 0;min-height:0}
-.ev{display:block;width:100%;text-align:left;border:0;background:var(--bg);border-radius:10px;padding:7px 7px 7px 13px;margin-bottom:6px;font-size:15px;line-height:1.25;color:var(--ink);position:relative;box-shadow:0 1px 2px rgba(0,0,0,.08);overflow-wrap:break-word;word-wrap:break-word}
+.ev{display:block;width:100%;text-align:left;border:0;background:var(--bg);border-radius:10px;padding:7px 7px 7px 13px;margin-bottom:6px;font-size:15px;line-height:1.25;color:var(--ink);position:relative;box-shadow:0 1px 2px rgba(0,0,0,.08);overflow-wrap:break-word;word-wrap:break-word;-webkit-hyphens:auto;hyphens:auto}
 .today .ev{background:var(--panel)}
 .ev:before{content:"";position:absolute;left:4px;top:6px;bottom:6px;width:4px;border-radius:2px;background:var(--c)}
 .ev .t{display:block;font-size:12px;font-weight:700;color:var(--muted)}
@@ -75,6 +75,8 @@ main{flex:1;display:flex;flex-direction:column;padding:12px 14px 12px;min-height
 .ev .rp{font-weight:700;color:var(--muted);margin-left:3px}
 .free{font-size:14px;color:var(--muted);padding:4px 6px}
 .addday{flex:none;border:0;background:none;color:var(--muted);font-weight:600;font-size:14px;height:40px;width:100%}
+body.notasks .tasks{display:none}
+body.notasks .ev{font-size:16px}body.notasks .ev .t,body.notasks .ev .w{font-size:14px}body.notasks .dd{font-size:32px}
 .tasks{flex:none;height:32%;margin-top:12px;background:var(--note);border-radius:14px;padding:10px 14px 6px;display:flex;flex-direction:column;min-height:0}
 .tasks .bar{margin-bottom:4px}
 .tl{list-style:none;margin:0;padding:0;flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));grid-gap:0 18px;align-content:start;min-height:0}
@@ -386,6 +388,8 @@ textarea.in{height:110px;padding:10px 12px;font-size:13px;font-family:Menlo,mono
     var n = new Date(), h = n.getHours();
     $('time').innerHTML = (h % 12 || 12) + ':' + pad(n.getMinutes()) + '<small>' + (h < 12 ? 'am' : 'pm') + '</small>';
     $('date').textContent = DL[n.getDay()] + ' ' + n.getDate() + ' ' + ML[n.getMonth()];
+    var hide = S.showTasks === false;
+    if (hide !== document.body.classList.contains('notasks')) document.body.classList.toggle('notasks', hide);
     var night = S.night && (h >= 21 || h < 6);
     if (night !== document.body.classList.contains('night')) document.body.classList.toggle('night', night);
   }
@@ -515,6 +519,7 @@ textarea.in{height:110px;padding:10px 12px;font-size:13px;font-family:Menlo,mono
       '<div class="res" id="fRes"></div>' +
       '<h4>Family</h4><p>Tap a dot to change its colour. The last one is for things that involve everyone.' + (connected() ? ' In Google Calendar, start an event’s title with a name (like “Mum: Late shift”) to colour it.' : '') + '</p>' + mem +
       '<label class="ck"><input type="checkbox" id="fNight"' + (S.night ? ' checked' : '') + '> Dark screen from 9pm to 6am</label>' +
+      '<label class="ck"><input type="checkbox" id="fShowTasks"' + (S.showTasks === false ? '' : ' checked') + '> Show family tasks on this device</label>' +
       (hasSamples() ? '<button type="button" class="link" data-act="clearSamples">Clear the example events and tasks</button>' : '') +
       (connected() ? '' : '<h4>Backup</h4><p>Events and tasks are saved on this device only. To keep a copy, select all of this text and paste it into a note. To restore, paste a backup here and tap Restore.</p>' +
         '<textarea class="in" id="fBak" spellcheck="false">' + esc(JSON.stringify({ members: S.members, events: S.events, tasks: S.tasks, place: S.place, night: S.night })) + '</textarea>') +
@@ -681,6 +686,7 @@ textarea.in{height:110px;padding:10px 12px;font-size:13px;font-family:Menlo,mono
     } else if (f.id === 'fSet') {
       readMemberInputs();
       S.night = $('fNight').checked;
+      S.showTasks = $('fShowTasks').checked;
       S.members = editMembers;
       if (connected()) {
         if (R) R.members = editMembers;
