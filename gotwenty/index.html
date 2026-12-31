@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<title>Gotwenty and the Tin Sky</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tin Sky">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="theme-color" content="#1b2145">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Titan+One&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1b2145;--red:#e2483d;--redd:#9f271f;--sun:#ffcf36;--teal:#158a94;--cream:#fff7e6}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:#1b2145;color:var(--ink);font:19px/1.4 Andika,"Trebuchet MS",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+h1,h2,.f{font-family:"Titan One","Arial Black",sans-serif;font-weight:400;line-height:1.05;margin:0}
+canvas#c{position:fixed;inset:0;margin:auto;touch-action:none;display:block}
+#hud{position:fixed;left:0;right:0;top:0;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));display:flex;gap:14px;align-items:flex-start;pointer-events:none}
+#hearts{display:flex;gap:2px;flex:1}
+#hearts svg{width:34px;height:34px}
+#score{color:#fff;font-size:30px;text-shadow:0 3px 0 var(--ink),0 0 5px var(--ink);padding-top:6px}
+.rb{pointer-events:auto;width:52px;height:52px;border-radius:50%;background:var(--cream);border:4px solid var(--ink);display:grid;place-items:center}
+.rb svg{width:26px;height:26px}
+#comet,#kick{--p:100;position:fixed;right:max(18px,env(safe-area-inset-right));bottom:max(22px,env(safe-area-inset-bottom));width:108px;height:108px;border-radius:50%;border:5px solid var(--ink);background:conic-gradient(#b3a2ff calc(var(--p)*1%),#ffffff80 0);display:grid;place-items:center;font-size:18px;opacity:.75}
+#kick{right:auto;left:max(18px,env(safe-area-inset-left));--p:0}
+#kick svg{width:50px;height:50px}
+#kick b{position:absolute;right:-6px;top:-8px;width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;font-weight:400;display:grid;place-items:center}
+#kick.on b{background:var(--teal)}
+#shout.low{top:56%}
+#comet.on,#kick.on{opacity:1;animation:pulse .7s infinite alternate}#kick.on{--p:100}
+#comet span,#kick span{background:var(--cream);width:76px;height:76px;border-radius:50%;display:grid;place-items:center;border:4px solid var(--ink)}
+#comet.on span{background:#6a53e0;color:#fff}
+@keyframes pulse{to{transform:scale(1.12)}}
+#ask{position:fixed;left:50%;top:max(76px,calc(env(safe-area-inset-top) + 66px));transform:translateX(-50%);background:var(--cream);border:5px solid var(--ink);border-radius:22px;padding:8px 14px 10px 26px;display:flex;align-items:center;gap:18px;font-size:clamp(34px,6vw,56px);white-space:nowrap}
+#ask .rb{background:var(--sun)}
+#hint{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--cream);border:5px solid var(--ink);border-radius:22px;padding:14px 20px;pointer-events:none;width:min(620px,94vw);text-align:center;font-weight:700}
+#hint svg{display:block;width:100%;max-height:170px}
+#shout{position:fixed;left:0;right:0;top:36%;text-align:center;color:#fff;font-size:clamp(38px,8vw,76px);text-shadow:0 5px 0 var(--ink),0 0 10px var(--ink);pointer-events:none;padding:0 16px}
+#shout small{display:block;font:700 24px/1.4 Andika,sans-serif;text-shadow:0 2px 0 var(--ink),0 0 6px var(--ink)}
+.over{position:fixed;inset:0;overflow:auto;touch-action:manipulation;padding:max(16px,env(safe-area-inset-top)) 18px max(18px,env(safe-area-inset-bottom))}
+.btn{background:var(--red);color:#fff;border:5px solid var(--ink);border-radius:20px;min-height:68px;padding:8px 34px;font:28px/1.1 "Titan One","Arial Black",sans-serif;box-shadow:0 7px 0 var(--ink)}
+.btn:active{transform:translateY(6px);box-shadow:0 1px 0 var(--ink)}
+.btn.b2{background:var(--cream);color:var(--ink);font-size:22px;min-height:56px;padding:6px 24px}
+#title{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;padding-left:max(4vw,20px)}
+#title h1{color:var(--sun);font-size:clamp(58px,14vmin,132px);line-height:.88;-webkit-text-stroke:3px var(--ink);text-shadow:0 7px 0 var(--ink);margin-top:3vh}
+#title h1 span{display:block;font-size:.44em;color:#fff;line-height:1.3;-webkit-text-stroke:2px var(--ink);text-shadow:0 4px 0 var(--ink)}
+#title i{font-style:normal}
+#title .row{align-self:center;margin-bottom:3vh}
+.row{display:flex;flex-wrap:wrap;gap:16px;justify-content:center;align-items:center}
+#map,#grown{background:#2f5f9e}
+#map .in,#grown .in{max-width:1060px;margin:auto;display:grid;gap:18px}
+.head{display:flex;align-items:center;gap:14px;color:#fff}
+.head h2{flex:1;font-size:38px}
+#stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:14px}
+.st{border:5px solid var(--ink);border-radius:22px;padding:10px 10px 14px;display:grid;justify-items:center;gap:5px;color:#fff;box-shadow:0 7px 0 var(--ink);text-align:center;align-content:start}
+.st img{width:132px;height:132px;object-fit:contain}
+.st b{font:22px/1.1 "Titan One","Arial Black",sans-serif;min-height:48px;display:grid;place-items:center;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink)}
+.st:disabled{cursor:default}.st:disabled img{filter:brightness(0);opacity:.45}
+.stars{display:flex;gap:4px;justify-content:center}.stars svg{width:32px;height:32px}
+.pan{background:var(--cream);border:5px solid var(--ink);border-radius:22px;padding:14px 18px}
+.pan h2{font-size:24px;margin-bottom:10px}
+.opt{display:flex;flex-wrap:wrap;gap:10px}
+.opt button{border:4px solid var(--ink);border-radius:16px;background:#fff;min-height:56px;padding:4px 16px;font-weight:700;display:flex;align-items:center;gap:8px}
+.opt button.on{background:var(--sun)}.opt button:disabled{opacity:.45}
+.opt img{height:36px}
+#panel{display:grid;place-items:center;background:#1b214599}
+#panel .pan{width:min(560px,100%);text-align:center;padding:24px;display:grid;gap:16px;justify-items:center}
+#panel h2{font-size:42px;margin:0}#panel p{margin:0;font-size:22px}
+#panel .stars svg{width:78px;height:78px}
+#gear{position:relative;overflow:hidden}#gear::before{content:"";position:absolute;inset:0;background:var(--sun);transform:translateY(100%)}#gear.hold::before{transform:none;transition:transform 1.2s linear}#gear svg{position:relative}
+@media(max-width:560px){#title h1{font-size:54px}.st img{width:104px;height:104px}#stages{grid-template-columns:repeat(2,minmax(0,1fr))}.st b{font-size:18px}.head h2{font-size:28px}}
+@media(prefers-reduced-motion:reduce){#comet.on,#kick.on{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hud" hidden><div id="hearts"></div><div id="score" class="f">0</div><button class="rb" id="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M5 3h5v18H5zM14 3h5v18h-5z" fill="#1b2145"/></svg></button></div>
+<button id="comet" class="f" hidden><span>COMET</span></button>
+<button id="kick" class="f" aria-label="Energy Blast" hidden><span><svg viewBox="0 0 50 50" fill="none" stroke-linecap="round"><path d="M5 9Q25 0 45 9Q47 18 25 18Q6 17 13 23Q26 30 37 25M17 31Q26 37 33 32M22 39Q27 42 28 47" stroke="#1b2145" stroke-width="10"/><path d="M5 9Q25 0 45 9Q47 18 25 18Q6 17 13 23Q26 30 37 25M17 31Q26 37 33 32M22 39Q27 42 28 47" stroke="#ff6a4d" stroke-width="5"/></svg></span><b>1</b></button>
+<div id="ask" class="f" hidden><span id="askq"></span><button class="rb" id="say" aria-label="Read it to me"><svg viewBox="0 0 24 24" fill="none" stroke="#1b2145" stroke-width="2.4" stroke-linecap="round"><path d="M3 9v6h4l6 5V4L7 9z" fill="#1b2145"/><path d="M16.5 8.5q3 3.500 0 7M19.500 5.500q5.500 6.500 0 13"/></svg></button></div>
+<div id="hint" hidden></div>
+<div id="shout" class="f" hidden></div>
+<section id="title" class="over"><h1><i id="hero"></i><span>and the Tin Sky</span></h1><div class="row"><button class="btn" id="play">Fly!</button></div></section>
+<section id="map" class="over" hidden><div class="in">
+<div class="head"><h2>Pick a sky</h2><button class="rb" id="snd" aria-label="Sound on or off"></button><button class="rb" id="gear" aria-label="Grown-ups, press and hold"><svg viewBox="0 0 24 24" fill="#1b2145"><circle cx="8" cy="7" r="4"/><path d="M1 21q0-9 7-9t7 9z"/><circle cx="18" cy="11" r="3"/><path d="M16 21q0-6-1-7 8-1 8 7z"/></svg></button></div>
+<div id="stages"></div>
+<div class="pan"><h2>Flying move</h2><div class="opt" id="moves"></div></div>
+<div class="pan"><h2>How windy?</h2><div class="opt" id="hard"></div></div>
+</div></section>
+<section id="grown" class="over" hidden><div class="in"><div class="head"><h2>Grown-ups</h2><button class="btn b2" id="gback">Back</button></div><div class="pan" id="ginfo"></div></div></section>
+<section id="panel" class="over" hidden><div class="pan"></div></section>
+<script src="maths.js?v=1"></script>
+<script src="sound.js?v=1"></script>
+<script src="art.js?v=1"></script>
+<script src="game.js?v=1"></script>
+</body>
+</html>
