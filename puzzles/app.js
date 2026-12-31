@@ -1,8 +1,10 @@
 // Puzzle Peak: screens, dragging, hints, levels, the grown-ups page and the optional email after a climb.
 {
 const $=s=>document.querySelector(s),KEY='puzzle-peak-v1',T=Object.keys(TY),esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-const fresh=()=>({lv:Object.fromEntries(T.map(t=>[t,2])),st:Object.fromEntries(T.map(t=>[t,[0,0,0]])),log:[],climbs:0,last:{},voice:true,ses:null,mail:'',out:[],extra:0});
-let S=fresh();try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.lv)S=Object.assign(S,d)}catch(e){}
+const fresh=()=>({v:2,lv:Object.fromEntries(T.map(t=>[t,2])),st:Object.fromEntries(T.map(t=>[t,[0,0,0]])),log:[],climbs:0,last:{},voice:true,ses:null,mail:'',out:[],extra:0});
+let S=fresh();try{const d=JSON.parse(localStorage.getItem(KEY));if(d&&d.lv){S=Object.assign(S,d);
+ // Version 2 added two easier levels at the bottom. Start everyone there and renumber old results to match.
+ if(!d.v){S.v=2;S.lv=fresh().lv;S.ses=null;S.log.forEach(x=>x.L+=2)}}}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 
 /* ---------- voice ---------- */
@@ -48,7 +50,7 @@ function home(){mount();$('#start').textContent=S.ses?'Keep climbing':'Start a c
 
 /* ---------- a climb: comfortable, a bit harder, a real stretch ---------- */
 let P=null;
-const lim=n=>Math.max(1,Math.min(6,n)),seed=()=>Math.floor(Math.random()*2**31);
+const lim=n=>Math.max(1,Math.min(8,n)),seed=()=>Math.floor(Math.random()*2**31);
 function climb(one){const ts=one?[one,one,one]:T.map(t=>[S.last[t]||0,Math.random(),t]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).slice(0,3).map(x=>x[2]);
  S.ses={one:one||'',i:0,res:[],plan:ts.map((t,i)=>({t,off:i-1,seed:seed()}))};next()}
 function next(){const s=S.ses;if(s.i>=s.plan.length)return finish();const q=s.plan[s.i];q.L??=lim(Math.floor(S.lv[q.t])+q.off);save();open(q)}
@@ -141,7 +143,7 @@ function how(){P.help=2;let m=P.why,pic='';
  P.done='s';P.t=0;P.fb=box(m,pic,'Here is how');record(2);draw();say(m)}
 function record(r){if(P.rec)return;P.rec=1;const t=P.type,L=P.L,c=S.lv[t],d=new Date();
  // Alone moves the level up, being shown an answer at or below his level moves it down, hints leave it where it is.
- S.lv[t]=lim(c+(r===0?(L>=Math.floor(c)?.5:.25):r===2?(L<Math.floor(c)?-.5:L===Math.floor(c)?-.25:0):0));
+ S.lv[t]=lim(c+(r===0?(L>=Math.floor(c)?.34:.2):r===2?(L<=Math.floor(c)?-.5:0):0));
  S.st[t][r]++;S.last[t]=Date.now();const q=P.type==='story'?[...P.clues,P.q].join(' '):P.type==='scale'?(P.clues?P.clues.map(([a,b])=>a.map(x=>({tri:'triangle',cir:'circle',sq:'square'})[x]).join(' + ')+' = '+b).join(', '):[...P.left,'=',...P.right].join(' ').replace('_','?')):P.type==='pattern'?`Fix ${P.shown.join(', ')}`:P.prompt;
  const it={d:`${d.getDate()}/${d.getMonth()+1}`,t,L,r,q};S.log.unshift(it);S.log.length=Math.min(S.log.length,60);S.ses.res.push(it);S.ses.i++;save()}
 

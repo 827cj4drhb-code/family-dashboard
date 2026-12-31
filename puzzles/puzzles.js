@@ -1,4 +1,5 @@
-// Puzzle makers. Each takes (level 1-6, random source) and returns a plain description that app.js draws and runs.
+// Puzzle makers. The app's levels run 1-8. Inside each maker L is that level minus 2, so -1 and 0 are the gentle
+// early Year 2 levels and 1-6 are the harder ones. Each takes (L, random source) and returns a plain description that app.js draws and runs.
 // tiles: {v,k} where k is n (number), o (sign) or r (rule); inf = can be used more than once. slots: kinds in order.
 function rng(seed){let a=seed>>>0;const f=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const R={i:(a,b)=>a+Math.floor(f()*(b-a+1)),pick:l=>l[Math.floor(f()*l.length)],shuf:l=>{l=[...l];for(let i=l.length-1;i>0;i--){const j=Math.floor(f()*(i+1));[l[i],l[j]]=[l[j],l[i]]}return l}};return R}
@@ -24,6 +25,8 @@ const MAKE={
 
 scale(L,R){
   const two=(l,r,x,slips,why,h1,h2,p)=>({prompt:p||'Make both sides weigh the same. Which number goes in the gap?',left:l,right:r,tiles:opts(R,x,slips),slots:['n'],x,why,hints:[h1,h2]});
+  if(L<1){const a=L<0?R.i(1,6):R.i(3,8),x=L<0?R.i(1,Math.min(5,10-a)):R.i(2,6),b=a+x,g=L<0?[a,'+','_']:['_','+',a];return two(g,[b],x,[b],`${a} and ${x} make ${b}, so both sides weigh ${b}.`,
+    {t:`Start at ${a}. Count on until you get to ${b}. How many did you count?`},{t:'The two bars are the same length. What fits in the gap?',p:bars([[[b,b]],[[a,a],[x,'?','q']]])})}
   if(L===1){const a=R.i(3,9),x=R.i(3,9),b=a+x;return two([a,'+','_'],[b],x,[b,b+a],`${a} + ${x} = ${b}, so both sides weigh ${b}.`,
     {t:`Start at ${a}. How many more steps to get to ${b}?`},{t:`The two bars are the same length. What fits in the gap?`,p:bars([[[b,b]],[[a,a],[x,'?','q']]])})}
   if(L===2){let a,b,c,x;do{b=R.i(3,9);c=R.i(3,9);a=R.i(3,9);x=b+c-a}while(x<2||a===b||a===c||x>12);const s=b+c;return two([a,'+','_'],[b,'+',c],x,[s,s+a,b,c],`${a} + ${x} = ${s} and ${b} + ${c} = ${s}. Both sides match.`,
@@ -46,7 +49,7 @@ scale(L,R){
 build(L,R){
   let vals,frame,T,signs=[{v:'+',k:'o',inf:1},{v:'−',k:'o',inf:1}],tiles,slots,p,inf=0,pickd;
   const set=(n,a,b)=>{const s=new Set();while(s.size<n)s.add(R.i(a,b));return[...s]};
-  if(L<=2){const n=L+1;do{vals=set(L+4,2,L===1?12:15);pickd=vals.slice(0,n);T=pickd.reduce((a,b)=>a+b)}while(T<(L===1?9:16)||T>(L===1?20:32));
+  if(L<=2){const n=Math.max(2,L+1),[lo,hi,mx]=L<0?[5,10,7]:L<1?[8,14,9]:L===1?[9,20,12]:[16,32,15];do{vals=set(L<1?4:L+4,L<0?1:2,mx);pickd=vals.slice(0,n);T=pickd.reduce((a,b)=>a+b)}while(T<lo||T>hi||vals.includes(T));
     slots=Array(n).fill('n');frame='sum';tiles=nums(R.shuf(vals));p=`Make ${T}. You can use each number once.`}
   else if(L===4){const n=R.i(4,6);do{pickd=Array.from({length:n},()=>R.pick([10,10,5,5,2,1]));T=pickd.reduce((a,b)=>a+b)}while(T<16||T>46||new Set(pickd).size<2);
     slots=Array(n).fill('n');frame='sum';tiles=nums([10,5,2,1]).map(t=>({...t,inf:1}));p=`Make ${T} with exactly ${n} tiles. You can use a number more than once.`}
@@ -72,17 +75,17 @@ pattern(L,R){
     alt=(a,b)=>({t:`${a>0?'Add':'Take away'} ${Math.abs(a)}, then ${b>0?'add':'take away'} ${Math.abs(b)}, over and over`,s:`${a>0?'+':'−'} ${Math.abs(a)} then ${b>0?'+':'−'} ${Math.abs(b)}`,f:s=>s.at(-1)+(s.length%2?a:b),d:0}),
     dbl={t:'Double each time',s:'double',f:s=>s.at(-1)*2,d:0},dp={t:'Double, then add 1, each time',s:'double, add 1',f:s=>s.at(-1)*2+1,d:0},dm={t:'Double, then take away 1, each time',s:'double, take 1',f:s=>s.at(-1)*2-1,d:0},
     gr=k=>({t:`The jumps grow: add ${k}, then ${2*k}, then ${3*k}`,s:`+ ${k}, + ${2*k}, + ${3*k}`,f:s=>s.at(-1)+k*s.length,d:0});
-  const F=[[add(2),add(5),add(10)],[add(3),add(4),add(-2)],[add(-3),add(-4),add(9),add(6)],[dbl,gr(1),add(-5),add(11)],[alt(5,-2),alt(10,-3),alt(4,-1),alt(2,5)],[gr(2),dp,dm,alt(-3,8)]],
-    O=[[add(2),add(5),add(10),add(1)],[add(3),add(4),add(5),add(-2)],[add(9),add(-3),add(-4),add(6)],[dbl,gr(1),add(7),add(11)],[alt(5,-2),alt(10,-1),alt(3,2),alt(4,-3)],[dp,dm,gr(2),alt(1,10)]];
-  const run=(r,a,n)=>{const s=[a];while(s.length<n)s.push(r.f(s));return s},n=L>4?7:6;
+  const F=[[add(1),add(2)],[add(2),add(5),add(10)],[add(2),add(5),add(10)],[add(3),add(4),add(-2)],[add(-3),add(-4),add(9),add(6)],[dbl,gr(1),add(-5),add(11)],[alt(5,-2),alt(10,-3),alt(4,-1),alt(2,5)],[gr(2),dp,dm,alt(-3,8)]],
+    O=[[add(1),add(2),add(10)],[add(1),add(2),add(5),add(10)],[add(2),add(5),add(10),add(1)],[add(3),add(4),add(5),add(-2)],[add(9),add(-3),add(-4),add(6)],[dbl,gr(1),add(7),add(11)],[alt(5,-2),alt(10,-1),alt(3,2),alt(4,-3)],[dp,dm,gr(2),alt(1,10)]];
+  const run=(r,a,n)=>{const s=[a];while(s.length<n)s.push(r.f(s));return s},n=L>4?7:L<1?5:6;
   let rule,seq,w,bad,amb;
-  do{rule=R.pick(F[L-1]);const dd=[dbl,dp,dm].includes(rule),a=dd?(rule===dm?R.i(2,4):R.i(1,3)):rule.d<0?-rule.d*n+R.i(0,12):R.i(1,L<3?9:16);seq=run(rule,a,n);w=R.i(2,n-2);bad=seq[w]+R.pick([1,-1,2,-2]);
+  do{rule=R.pick(F[L+1]);const dd=[dbl,dp,dm].includes(rule),a=dd?(rule===dm?R.i(2,4):R.i(1,3)):rule.d<0?-rule.d*n+R.i(0,12):L<0?(rule.d===2?2*R.i(1,4):R.i(1,12)):L<1?rule.d*R.i(1,rule.d===2?6:3):R.i(1,L<3?9:16);seq=run(rule,a,n);w=R.i(2,n-2);bad=seq[w]+R.pick([1,-1,2,-2]);
     const sh=seq.map((v,i)=>i===w?bad:v);amb=bad<0||seq.some(v=>v<0)||sh.filter(v=>v===bad).length>1;
     // Never show a row that could be mended a different way.
     if(!amb)for(const r of F.flat())for(let a=0;a<100&&!amb;a++){const s=run(r,a,n),df=s.map((v,i)=>v!==sh[i]?i:-1).filter(i=>i>=0);if(df.length<=1&&df[0]!==w)amb=true}
   }while(amb);
   const jump=(s,i)=>s[i]-s[i-1]>=0?`+${s[i]-s[i-1]}`:`−${s[i-1]-s[i]}`,js=(s,m)=>`<div class="pic" style="font-size:22px">${s.map((v,i)=>i<m?(i?`<small style="color:#b0281d">${jump(s,i)}</small>`:'')+`<span>${v}</span>`:'').join(' ')}</div>`;
-  const own=R.shuf(O[L-1]),sm=L>3,starts=[...new Set(Array.from({length:12},()=>sm?R.i(2,9):R.i(3,12)))].slice(0,3);if(!sm)starts.push(R.i(20,25),R.i(26,34));
+  const own=R.shuf(O[L+1]),sm=L>3,starts=[...new Set(Array.from({length:12},()=>sm?R.i(2,9):L<1?R.i(1,10):R.i(3,12)))].slice(0,3);if(L<1)starts.push(20);else if(!sm)starts.push(R.i(20,25),R.i(26,34));
   return{prompt:'One stone broke the pattern. Tap the stone that is wrong.',rule,seq,w,bad,shown:seq.map((v,i)=>i===w?bad:v),tiles:[],slots:[],
     fix:opts(R,seq[w],[bad,2*seq[w-1]-seq[w-2]]),hints:w>2?[{t:`Look at the jumps between the stones. This is how the row starts.`,p:js(seq,3)},{t:`The rule is: ${rule.t.toLowerCase()}. Follow it along the row.`,p:js(seq,w)}]:[{t:`Look at the jumps at the other end of the row, from ${seq[w+1]} to ${seq[w+2]}. Then work back.`},{t:`The rule is: ${rule.t.toLowerCase()}. Follow it from ${seq[0]}.`}],
     why:`${rule.t}. The stone should be ${seq[w]}, not ${bad}.`,own,starts:nums(starts),run,js}
@@ -92,8 +95,8 @@ share(L,R){
   const it=R.pick(['berry','shell','egg']),s=pl[it];
   const pk=l=>l.map(n=>`<span class="grp" style="min-width:52px;min-height:44px">${n>0?ic(it).repeat(n):n<0?'?':''}</span>`).join('');
   const P=(o)=>({it,tiles:[],slots:[],...o,pic:o.pic&&`<div class="pic">${pk(o.pic)}</div>`,hints:o.hints.map(h=>({t:h.t,p:h.g&&`<div class="pic">${pk(h.g)}</div>`}))});
-  if(L===1){const p=R.i(2,4),e=R.i(3,5),n=p*e;return P({prompt:`Share ${n} ${s} fairly onto ${p} plates. Use them all.`,n,plates:p,need:{each:e,left:0,p},pic:Array(p).fill(e),why:`${n} shared onto ${p} plates is ${e} on each. ${p} groups of ${e} make ${n}.`,
-    hints:[{t:'Put one on every plate. Then go around again until they are all gone.'},{t:`Here is a smaller one. ${p*2} shared onto ${p} plates is 2 on each. Now try ${n}.`,g:Array(p).fill(2)}]})}
+  if(L<=1){const p=L<0?2:L<1?R.i(3,4):R.i(2,4),e=L<0?R.i(2,5):L<1?R.i(2,3):R.i(3,5),n=p*e;return P({prompt:`Share ${n} ${s} fairly onto ${p} plates. Use them all.`,n,plates:p,need:{each:e,left:0,p},pic:Array(p).fill(e),why:`${n} shared onto ${p} plates is ${e} on each. ${p} groups of ${e} make ${n}.`,
+    hints:[{t:'Put one on every plate. Then go around again until they are all gone.'},e>2?{t:`Here is a smaller one. ${p*2} shared onto ${p} plates is 2 on each. Now try ${n}.`,g:Array(p).fill(2)}:{t:`After going around once, every plate has 1. Now go around again.`,g:Array(p).fill(1)}]})}
   if(L===2){let g,k;do{g=R.i(2,6);k=R.i(3,6)}while(g*k>24||g===k);const n=g*k;return P({prompt:`Put ${n} ${s} into bags of ${g}. How many bags will you need?`,n,plates:1,adj:'bag',need:{each:g,left:0,p:k},pic:Array(k).fill(g),why:`${n} makes ${k} bags of ${g}. ${k} × ${g} = ${n}.`,
     hints:[{t:`Fill one bag with ${g}. Then add another bag and fill that one.`},{t:`Count up in ${g}s until you reach ${n}. Each count is one bag.`,g:[g,g]}]})}
   if(L===3){const p=R.i(3,5),e=R.i(2,4),r=R.i(1,p-1),n=p*e+r;return P({prompt:`Share ${n} ${s} fairly onto ${p} plates. Leave behind any that won't share.`,n,plates:p,need:{each:e,left:r,p},pic:[...Array(p).fill(e)],why:`${e} on each plate uses ${p*e}, and ${r} ${r===1?'is':'are'} left over.`,
@@ -113,9 +116,13 @@ share(L,R){
 },
 
 story(L,R){
-  const[A,B]=R.shuf(['Kip','Tansy','Moss','Juno','Wren','Otto']),t=R.pick(['berry','shell']),s=pl[t],v=R.i(0,1);
-  const S=(clues,q,s1,l1,x,slips,why,h1,h2,p2,pic='')=>({prompt:'Read the clues, then solve the mystery.',clues,q,pic,s1,l1,x,slots:L<4?['n','n']:['n'],
-    tiles:(()=>{const o=opts(R,x,[L<4?s1:0,...slips,s1],6);if(L<4&&!o.some(z=>z.v===s1))o.push({v:s1,k:'n'});if(L<4&&s1===x)o.push({v:x,k:'n'});return o})(),why,hints:[{t:h1},{t:h2,p:p2}]});
+  const[A,B]=R.shuf(['Kip','Tansy','Moss','Juno','Wren','Otto']),t=R.pick(['berry','shell']),s=pl[t],v=R.i(0,1),two=L>0&&L<4;
+  const S=(clues,q,s1,l1,x,slips,why,h1,h2,p2,pic='')=>({prompt:'Read the clues, then solve the mystery.',clues,q,pic,s1,l1,x,slots:two?['n','n']:['n'],
+    tiles:(()=>{const o=opts(R,x,[two?s1:0,...slips,s1],6);if(two&&!o.some(z=>z.v===s1))o.push({v:s1,k:'n'});if(two&&s1===x)o.push({v:x,k:'n'});return o})(),why,hints:[{t:h1},{t:h2,p:p2}]});
+  if(L<1){const k=R.i(0,2),lo=L<0,b=lo?R.i(1,4):R.i(3,6),a=lo?R.i(b+1,10-b):R.i(b+2,14),m=a+b,x=a-b;
+    if(k===0)return S([`${A} has ${a} ${s}.`,`${A} finds ${b} more.`],`How many ${s} does ${A} have now?`,m,'',m,[a,a-b],`${a} + ${b} = ${m}.`,`Start at ${a} and count on ${b} more.`,'Put the two bars together. How long are they?',bars([[[m,'?','q']],[[a,a],[b,b,'w']]]),grp(t,a)+(lo?'+'+grp(t,b):''));
+    if(k===1)return S([`There are ${a} ${s} on a plate.`,`A goat eats ${b} of them.`],`How many ${s} are left?`,x,'',x,[m,a,b],`${a} − ${b} = ${x}.`,`Start at ${a} and count back ${b}.`,`${a} is the whole bar. The goat ate ${b}. What is left?`,bars([[[a,a]],[[x,'?','q'],[b,b,'w']]]),grp(t,a));
+    return S([`${A} has ${a} ${s}.`,`${B} has ${b} ${s}.`],`How many more does ${A} have than ${B}?`,x,'',x,[m,a,b],`${a} is ${x} more than ${b}, because ${b} + ${x} = ${a}.`,`Start at ${b}. How many more to get to ${a}?`,'Look at the gap at the end of the shorter bar. How long is it?',bars([[[a,a]],[[b,b,'w'],[x,'?','q']]]),`${A} ${grp(t,a)} ${B} ${grp(t,b)}`)}
   if(L===1&&v){const a=R.i(6,11),b=R.i(3,8),c=R.i(2,7),m=a+b,x=m-c;return S([`${A} picked ${a} ${s}.`,`Then ${A} found ${b} more.`,`A goat ate ${c} of them.`],`How many ${s} are left?`,m,'Before the goat came',x,[a+b+c,a-c],`${a} + ${b} = ${m}, then ${m} − ${c} = ${x}.`,`Take it one clue at a time. How many did ${A} have before the goat came?`,`${A} had ${m}. Then the goat ate ${c}.`,bars([[[m,m]],[[x,'?','q'],[c,c,'w']]]),grp(t,a)+'+'+grp(t,b))}
   if(L===1){const a=R.i(10,16),b=R.i(3,7),c=R.i(2,6),m=a-b,x=m+c;return S([`There were ${a} goats on the hill.`,`${b} of them went home.`,`Then ${c} new goats came.`],'How many goats are on the hill now?',m,'After some went home',x,[a+b+c,a+c],`${a} − ${b} = ${m}, then ${m} + ${c} = ${x}.`,'Take it one clue at a time. How many goats stayed on the hill?',`${m} goats stayed. Then ${c} more came.`,bars([[[m,m],[c,c,'w']],[[x,'?','q']]]))}
   if(L===2){const d=R.i(2,8),a=R.i(9,18),m=v?a+d:a-d,w=v?'more':'fewer',x=a+m;return S([`${A} has ${a} ${s}.`,`${B} has ${d} ${w} than ${A}.`],'How many do they have altogether?',m,`${B} has`,x,[a+d,a-d,x+d,x-d],`${B} has ${m}. Then ${a} + ${m} = ${x}.`,`The clue doesn't tell you how many ${B} has. Work that out first.`,`${B} has ${m}. Now put both bars together.`,bars([[[a,a]],[[m,m,'w']]]),`${A} `+grp(t,a))}
@@ -128,5 +135,5 @@ story(L,R){
   if(v){let b,e,n;do{b=R.i(2,6);e=R.i(3,8);n=R.i(2,6)}while(b*e%n||n===b||n===e||b*e>36);const m=b*e,x=m/n;return S([`${A} has ${b} boxes.`,`Each box has ${e} eggs.`,`${A} shares all the eggs equally into ${n} nests.`],'How many eggs go in each nest?',m,'',x,[m,m-n,b+e,e],`${b} × ${e} = ${m} eggs. Then ${m} shared into ${n} nests is ${x}.`,`How many eggs are there altogether? That is ${b} groups of ${e}.`,`There are ${m} eggs. Split them into ${n} equal parts.`,bars([[[m,m]],Array(n).fill([x,'?','q'])]))}
   const n=R.i(3,4),e=R.i(4,8),z=R.i(1,Math.min(3,e-2)),k=n*z,m=n*e,x=e-z;return S([`${n} friends each find ${e} ${s}. They put them in one pile.`,`A goat eats ${k} from the pile.`,`The friends share the rest equally.`],'How many does each friend get?',m-k,'',x,[m-k,m,Math.max(1,e-k)],`${n} × ${e} = ${m}. Then ${m} − ${k} = ${m-k}. Shared by ${n}, that is ${x} each.`,`How many were in the pile before the goat came? That is ${n} groups of ${e}.`,`The pile had ${m}. The goat left ${m-k}. Share that by ${n}.`,bars([[[m-k,m-k]],Array(n).fill([x,'?','q'])]))
 }};
-const makePuzzle=(type,L,seed)=>{const p=MAKE[type](L,rng(seed));return Object.assign(p,{type,L,seed})};
+const makePuzzle=(type,L,seed)=>{const p=MAKE[type](L-2,rng(seed));return Object.assign(p,{type,L,seed})};
 if(typeof module!=='undefined')module.exports={makePuzzle,TY};

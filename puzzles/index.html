@@ -129,6 +129,7 @@ div.stone{display:grid;place-items:center}
 #parent{min-height:100%;background:#fffaf0}
 #parent>div{max-width:940px;margin:0 auto;padding:20px max(4vw,16px) 48px}
 #parent h1{font-size:40px;margin:18px 0 8px}#parent h2{font-size:26px;margin:34px 0 10px}
+summary{font:800 20px/1.2 var(--num);min-height:48px;padding:12px 0;cursor:pointer;margin-top:20px}
 #mail{flex:1 1 320px;min-height:48px;font:16px Andika,system-ui,sans-serif;padding:8px 12px;border:2px solid var(--line);border-radius:14px;color:inherit;background:#fff}
 #parent p{max-width:66ch;margin:6px 0}
 table{width:100%;border-collapse:collapse;font-size:17px}
@@ -173,22 +174,22 @@ th{font-size:15px;color:var(--soft)}
   <p id="pSum"></p>
   <h2>How each puzzle is going</h2>
   <table class="stack"><thead><tr><th>Puzzle</th><th>Solved alone</th><th>With hints</th><th>Shown how</th><th>Level now</th></tr></thead><tbody id="pRows"></tbody></table>
-  <p>Levels go from 1 to 6. As a rough guide, 1 and 2 are around Year 2, 3 and 4 are harder Year 2, and 5 and 6 bring in Year 3 ideas. The app moves them by itself, and you can change them here.</p>
+  <p>Levels go from 1 to 8. As a rough guide, 1 to 3 are early Year 2, 4 to 6 get harder through Year 2, and 7 and 8 bring in Year 3 ideas. The app moves them by itself, and you can change them here.</p>
   <h2>Talk about together</h2>
   <div id="pTalk"></div>
   <h2>Latest puzzles</h2>
   <table class="stack"><thead><tr><th>Day</th><th>Puzzle</th><th>Question</th><th>How it went</th></tr></thead><tbody id="pLog"></tbody></table>
   <h2>Settings</h2>
   <label class="chk"><input type="checkbox" id="voice"> Read puzzles and hints aloud</label>
-  <h2>Email after each climb</h2>
+  <details><summary>Email after each climb (optional)</summary>
   <p>Get a short email when a climb is finished, saying how each puzzle went. Paste the link from your Google script here. It is kept on this device only.</p>
   <div class="row" style="justify-content:flex-start"><input id="mail" type="url" autocomplete="off" aria-label="Google script link" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn sm" id="mSave">Save and send a test</button></div>
-  <p id="mNote" role="status"></p>
+  <p id="mNote" role="status"></p></details>
   <h2>Progress</h2>
   <p>Progress is saved on this device only.</p>
   <div class="row" style="justify-content:flex-start;margin-top:12px"><button class="btn sm" id="reset">Clear all progress</button><button class="btn sm go" id="reset2" hidden>Yes, clear it</button></div>
 </div></section>
-<script src="puzzles.js"></script>
-<script src="app.js"></script>
+<script src="puzzles.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
