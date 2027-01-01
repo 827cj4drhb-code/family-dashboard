@@ -61,6 +61,7 @@ canvas#c{position:fixed;inset:0;margin:auto;touch-action:none;display:block}
 .st img{width:132px;height:132px;object-fit:contain}
 .st b{font:22px/1.1 "Titan One","Arial Black",sans-serif;min-height:48px;display:grid;place-items:center;text-shadow:0 2px 0 var(--ink),0 0 4px var(--ink)}
 .st:disabled{cursor:default}.st:disabled img{filter:brightness(0);opacity:.45}
+.st{position:relative}.st .md{position:absolute;right:4px;top:4px;width:38px;height:auto}
 .stars{display:flex;gap:4px;justify-content:center}.stars svg{width:32px;height:32px}
 .pan{background:var(--cream);border:5px solid var(--ink);border-radius:22px;padding:14px 18px}
 .pan h2{font-size:24px;margin-bottom:10px}
@@ -73,6 +74,9 @@ canvas#c{position:fixed;inset:0;margin:auto;touch-action:none;display:block}
 #panel h2{font-size:42px;margin:0}#panel p{margin:0;font-size:22px}
 #panel .stars svg{width:78px;height:78px}
 #gear{position:relative;overflow:hidden}#gear::before{content:"";position:absolute;inset:0;background:var(--sun);transform:translateY(100%)}#gear.hold::before{transform:none;transition:transform 1.2s linear}#gear svg{position:relative}
+@media(min-width:740px){#stages{grid-template-columns:repeat(5,minmax(0,1fr))}}
+#tally{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);background:var(--cream);border:4px solid var(--ink);border-radius:18px;padding:5px 18px;font-size:24px;white-space:nowrap;pointer-events:none}
+@media(max-width:560px){#tally{top:66px}}
 @media(max-width:560px){#title h1{font-size:54px}.st img{width:104px;height:104px}#stages{grid-template-columns:repeat(2,minmax(0,1fr))}.st b{font-size:18px}.head h2{font-size:28px}}
 @media(prefers-reduced-motion:reduce){#comet.on,#kick.on{animation:none}}
 </style>
@@ -83,20 +87,22 @@ canvas#c{position:fixed;inset:0;margin:auto;touch-action:none;display:block}
 <button id="comet" class="f" hidden><span>COMET</span></button>
 <button id="kick" class="f" aria-label="Energy Blast" hidden><span><svg viewBox="0 0 50 50" fill="none" stroke-linecap="round"><path d="M5 9Q25 0 45 9Q47 18 25 18Q6 17 13 23Q26 30 37 25M17 31Q26 37 33 32M22 39Q27 42 28 47" stroke="#1b2145" stroke-width="10"/><path d="M5 9Q25 0 45 9Q47 18 25 18Q6 17 13 23Q26 30 37 25M17 31Q26 37 33 32M22 39Q27 42 28 47" stroke="#ff6a4d" stroke-width="5"/></svg></span><b>1</b></button>
 <div id="ask" class="f" hidden><span id="askq"></span><button class="rb" id="say" aria-label="Read it to me"><svg viewBox="0 0 24 24" fill="none" stroke="#1b2145" stroke-width="2.4" stroke-linecap="round"><path d="M3 9v6h4l6 5V4L7 9z" fill="#1b2145"/><path d="M16.5 8.5q3 3.500 0 7M19.500 5.500q5.500 6.500 0 13"/></svg></button></div>
+<div id="tally" class="f" hidden></div>
 <div id="hint" hidden></div>
 <div id="shout" class="f" hidden></div>
 <section id="title" class="over"><h1><i id="hero"></i><span>and the Tin Sky</span></h1><div class="row"><button class="btn" id="play">Fly!</button></div></section>
 <section id="map" class="over" hidden><div class="in">
 <div class="head"><h2>Pick a sky</h2><button class="rb" id="snd" aria-label="Sound on or off"></button><button class="rb" id="gear" aria-label="Grown-ups, press and hold"><svg viewBox="0 0 24 24" fill="#1b2145"><circle cx="8" cy="7" r="4"/><path d="M1 21q0-9 7-9t7 9z"/><circle cx="18" cy="11" r="3"/><path d="M16 21q0-6-1-7 8-1 8 7z"/></svg></button></div>
 <div id="stages"></div>
+<div class="pan"><h2>Challenges</h2><div class="opt" id="chals"></div></div>
 <div class="pan"><h2>Flying move</h2><div class="opt" id="moves"></div></div>
 <div class="pan"><h2>How windy?</h2><div class="opt" id="hard"></div></div>
 </div></section>
 <section id="grown" class="over" hidden><div class="in"><div class="head"><h2>Grown-ups</h2><button class="btn b2" id="gback">Back</button></div><div class="pan" id="ginfo"></div></div></section>
 <section id="panel" class="over" hidden><div class="pan"></div></section>
-<script src="maths.js?v=1"></script>
-<script src="sound.js?v=1"></script>
-<script src="art.js?v=1"></script>
-<script src="game.js?v=1"></script>
+<script src="maths.js?v=2"></script>
+<script src="sound.js?v=2"></script>
+<script src="art.js?v=2"></script>
+<script src="game.js?v=2"></script>
 </body>
 </html>
