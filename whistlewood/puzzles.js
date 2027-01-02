@@ -158,14 +158,63 @@ const Puzzles = (() => {
     }; });
   }
 
+  /* ---------- chapter two ---------- */
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const TAL = { lift: ['strong', '<path d="M5 14V10M8 17V7M16 17V7M19 14V10M8 12H16" stroke="#2a1f3d" stroke-width="3.500" stroke-linecap="round"/>'], swim: ['swimming', '<path d="M2 9q3-4 6 0t6 0 6 0M2 16q3-4 6 0t6 0 6 0" stroke="#2f7fb5" stroke-width="3.200" fill="none" stroke-linecap="round"/>'], fly: ['flying', '<path d="M2 17Q4 4 21 4Q19 9 15 10Q17 11 13 14Q11 18 2 17z" fill="#8c76dd" stroke="#2a1f3d" stroke-width="2"/>'], glow: ['glowing', '<circle cx="12" cy="12" r="5" fill="#ffcf4d" stroke="#2a1f3d" stroke-width="2"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M20 4l-2 2M6 18l-2 2" stroke="#2a1f3d" stroke-width="2.400" stroke-linecap="round"/>'] };
+  const talent = t => `<svg viewBox="0 0 24 24" class="tal" fill="none">${TAL[t][1]}</svg>`;
+  // The job supplies the words, such as how heavy the rock is
+  const teamText = q => (api.askTeam || 'The net needs {n} pull. Who will help?').replace('{n}', q.total) + (q.done ? ` ${q.done} is done already.` : '');
+  function team(q, body, T) {
+    const on = new Set(), sum = $e('<div class="load"></div>'), list = $e('<div class="fr team"></div>'), ok = $e('<button class="btn">Go team!</button>'); body.append(sum, list, ok); let miss = 0, done;
+    const btn = q.friends.map((f, i) => { const b = $e(`<button><b class="pw">${f.pow}</b></button>`); b.append(pic(f.id, 92), $e(`<span>${esc(f.name)}</span>`)); b.onclick = () => { if (done) return; Sound.init(); Sound.fx('tap'); on.has(i) ? on.delete(i) : on.add(i); b.classList.toggle('on', on.has(i)); draw(); }; list.append(b); return b; });
+    const now = () => [...on].reduce((t, i) => t + q.friends[i].pow, 0);
+    const draw = () => { const s = q.done + (miss ? now() : 0); sum.innerHTML = `<div class="bar"><i class="d" style="width:${q.done / q.total * 100}%">${q.done ? q.done + ' done' : ''}</i>${miss ? `<i class="n" style="width:${Math.min(100 - q.done / q.total * 100, now() / q.total * 100)}%">${now() || ''}</i>` : ''}</div><b>${miss ? `${s} of ${q.total}` : q.total}</b>`; ok.disabled = !on.size; }; draw();
+    return new Promise(res => { ok.onclick = async () => {
+      if (done) return; Sound.init(); const n = now();
+      if (n === q.need) { done = 1; miss = miss || 0; q.chosen = [...on].map(i => q.friends[i].id); Sound.fx('right'); T.good(miss, miss ? '' : `${[...on].map(i => q.friends[i].pow).join(' and ')}${q.done ? ` and ${q.done}` : ''} makes ${q.total}!`); await wait(1700); return res(!miss); }
+      miss++; Sound.fx('wrong'); draw(); if (miss === 1) T.help((n > q.need ? 'Too much. ' : 'Not enough yet. ') + q.hint); else { btn.forEach((b, i) => b.classList.toggle('glow', q.best.includes(i))); T.help(q.why + ' Pick just the glowing friends.'); }
+    }; });
+  }
+  const MARK = { palm: '<path d="M21 36Q17 24 20 14" stroke="#8a5a3a" stroke-width="5" fill="none"/><path d="M20 14Q8 6 3 15Q12 12 20 14Q32 5 37 16Q28 12 20 14Q14 2 24 3Q24 8 20 14z" fill="#4f9b4c" stroke="#2a1f3d" stroke-width="2"/>', rock: '<path d="M5 33Q3 18 14 11Q24 6 31 15Q38 22 35 33z" fill="#a9a2b5" stroke="#2a1f3d" stroke-width="2.500"/>', hut: '<path d="M8 19h24v16H8z" fill="#f2cf86" stroke="#2a1f3d" stroke-width="2.500"/><path d="M3 21L20 5L37 21z" fill="#ef5d4c" stroke="#2a1f3d" stroke-width="2.500"/><path d="M17 35V25h7v10z" fill="#8a5a3a"/>' };
+  function map(q, body, T) {
+    const g = $e(`<div class="tmap"><span></span>${'ABCDE'.split('').map(c => `<b>${c}</b>`).join('')}${Array.from({ length: 5 }, (_, y) => `<b>${y + 1}</b>` + Array.from({ length: 5 }, (_, x) => { const m = q.marks.find(k => k[1] === x && k[2] === y); return `<button data-c="${x},${y}" aria-label="${'ABCDE'[x]}${y + 1}">${m ? svg(40, 40, MARK[m[0]]) : ''}</button>`; }).join('')).join('')}</div>`); body.append(g);
+    const cell = p => g.querySelector(`[data-c="${p.join()}"]`); let miss = 0, done;
+    return new Promise(res => { g.onclick = async e => { const b = e.target.closest('button'); if (!b || done) return; Sound.init();
+      if (b === cell(q.ans)) { done = 1; b.innerHTML = svg(40, 40, '<path d="M5 17h30v17H5z" fill="#b9793f" stroke="#2a1f3d" stroke-width="2.500"/><path d="M5 17Q6 7 20 7Q34 7 35 17z" fill="#d99a52" stroke="#2a1f3d" stroke-width="2.500"/><path d="M17 15h6v8h-6z" fill="#ffcf4d" stroke="#2a1f3d" stroke-width="2"/>'); b.classList.add('win'); Sound.fx('right'); T.good(miss); await wait(1600); return res(!miss); }
+      b.classList.add('no'); miss++; Sound.fx('wrong'); if (miss === 1) { if (q.trail.length > 1) q.trail.slice(0, 2).forEach((p, i) => { const c = cell(p); c.classList.add('fp'); c.dataset.k = i ? '1' : 'Start'; }); else { const h = [...g.querySelectorAll('b')]; h[q.ans[0]].classList.add('hl'); h[5 + q.ans[1]].classList.add('hl'); } T.help(q.hint); } else { cell(q.ans).classList.add('glow'); T.help(q.why + ' Tap the glowing square.'); }
+    }; });
+  }
+  function lock(q, body, T) {
+    const v = q.ans.map(() => 0), box = $e(`<div class="dials">${v.map((_, i) => `<div><button data-i="${i}" data-d="1" aria-label="Up">▲</button><b>0</b><button data-i="${i}" data-d="9" aria-label="Down">▼</button></div>`).join('')}</div>`), ok = $e('<button class="btn">Open!</button>'); body.append($e(`<div class="clues">${q.clues.map(c => `<div class="clue">${c}</div>`).join('')}</div>`), box, ok); const B = [...box.querySelectorAll('b')]; let miss = 0, done;
+    box.onclick = e => { const b = e.target.closest('button'); if (!b || done) return; Sound.init(); Sound.fx('tap'); const i = +b.dataset.i; v[i] = (v[i] + +b.dataset.d) % 10; B[i].textContent = v[i]; B[i].className = ''; };
+    return new Promise(res => { ok.onclick = async () => { if (done) return; Sound.init();
+      if (v.every((n, i) => n === q.ans[i])) { done = 1; box.classList.add('open'); Sound.fx('right'); T.good(miss, miss ? '' : 'Click! It is open!'); await wait(1500); return res(!miss); }
+      miss++; Sound.fx('wrong'); B.forEach((b, i) => b.className = v[i] === q.ans[i] ? 'y' : 'n'); T.help(miss === 1 ? q.hint : q.why + ' Set it on the dials.');
+    }; });
+  }
+  VIEW.trade = (q, h) => `<div class="swaps">${q.swaps.map(([a, n, b, m]) => `<div><span>${icon(a)}</span><b>▶</b><span>${icon(b).repeat(m)}</span></div>`).join('')}</div>${h ? `<div class="grp">${Array.from({ length: q.show[0][0] }, () => `<i style="grid-template-columns:repeat(${Math.min(5, q.show[0][1])},14px)">${'<u></u>'.repeat(q.show[0][1])}</i>`).join('')}</div>` : q.have ? `<div class="have"><b>I have</b>${q.have.map(([a, n]) => icon(a).repeat(n)).join('')}</div>` : ''}`;
+  function order(q, body, T) {
+    const n = q.ans.length, line = [], slots = $e(`<div class="slots" style="--n:${n}">${q.ans.map((_, i) => `<button data-s="${i}"><small>${i ? i === n - 1 ? 'Last' : i + 1 : 'First'}</small></button>`).join('')}</div>`), pool = $e('<div class="pool"></div>'), ok = $e('<button class="btn">Check</button>'); let miss = 0, done, ghost = 0;
+    body.append($e(`<div class="clues">${q.clues.map(c => `<div class="clue">${esc(c)}</div>`).join('')}</div>`), slots, pool, ok);
+    const draw = () => { [...slots.children].forEach((b, i) => { b.querySelectorAll('.pic,span').forEach(e => e.remove()); const k = line[i]; b.classList.remove('good'); if (k !== undefined) { b.append(pic(q.friends[k].id, 66), $e(`<span>${esc(q.friends[k].name)}</span>`)); } else if (i < ghost) { const g = Art.portrait(q.friends[q.ans[i]].id, 66, { dark: 1 }); g.className = 'pic'; b.append(g, $e(`<span>${esc(q.friends[q.ans[i]].name)}</span>`)); } });
+      pool.replaceChildren(...q.friends.map((f, i) => { const b = $e('<button></button>'); b.append(pic(f.id, 66), $e(`<span>${esc(f.name)}</span>`)); b.disabled = line.includes(i); b.dataset.p = i; b.onclick = () => { if (done) return; Sound.init(); Sound.fx('tap'); let s = 0; while (line[s] !== undefined) s++; if (s < n) line[s] = i; draw(); }; return b; })); ok.disabled = Array.from({ length: n }, (_, i) => line[i]).includes(undefined); }; draw();
+    slots.onclick = e => { const b = e.target.closest('button'); if (b && !done) { Sound.fx('tap'); line[+b.dataset.s] = undefined; draw(); } };
+    return new Promise(res => { ok.onclick = async () => { if (done) return; Sound.init();
+      if (q.ans.every((k, i) => line[i] === k)) { done = 1; slots.classList.add('yay'); Sound.fx('right'); T.good(miss, miss ? 'Good fixing! What a neat line.' : 'What a neat line!'); await wait(1600); return res(!miss); }
+      miss++; Sound.fx('wrong'); ghost = miss === 1 ? 1 : n; line.length = 0; draw(); T.help(miss === 1 ? q.hint : q.why);
+    }; });
+  }
+
   const YES = ['Yes!', 'You got it!', 'That is it!', 'Nice thinking!', 'Spot on!'];
   // Shows a puzzle inside el. Resolves true when it was right the first time.
   async function ask(el, q, who) {
+    if (q.type === 'team') q.text = teamText(q) + ' Make it exactly.';
     const say = [q.clue || '', ...(q.clues || []), q.text].join(' ');
     el.innerHTML = `<div class="pz"><div class="qn"><p>${q.text}</p><button class="rb say" aria-label="Read it to me">${Art.SPEAK}</button></div><div class="pb"></div><p class="tip" role="status"></p></div>`;
     const body = el.querySelector('.pb'), tip = el.querySelector('.tip'); el.querySelector('.say').onclick = () => { Sound.init(); Sound.say(say); }; Sound.say(say); el.scrollTop = 0;
     const T = { good(m, s) { tip.className = 'tip good'; tip.textContent = s || (m ? 'Good fixing! ' + q.why : Maths.pick(YES)); }, help(s) { tip.className = 'tip help'; tip.textContent = s; Sound.say(s); } };
-    return ({ path, mirror, line }[q.type] || choose)(q, body, T, who);
+    return ({ path, mirror, line, team, map, lock, order }[q.type] || choose)(q, body, T, who);
   }
-  return { ask, icon, wait, $e };
+  const api = { ask, icon, wait, $e, talent, TAL, askTeam: '' };
+  return api;
 })();
