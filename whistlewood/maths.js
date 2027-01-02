@@ -1,5 +1,5 @@
-/* The nine puzzles of Whistlewood. Each maker returns plain data; puzzles.js draws it.
-   Level 1 is early Year 2. Four first-try answers in a row moves a puzzle up a level, two misses in a row moves it down. */
+/* The puzzles of Whistlewood: nine in chapter one, five harder ones in chapter two. Each maker returns plain data; puzzles.js draws it.
+   Level 1 is early Year 2. Three first-try answers in a row moves a puzzle up a level, or only two while there has been no miss since the last move up. Two misses in a row moves it down. */
 (function (root) {
   const R = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
   const pick = a => a[R(0, a.length - 1)];
@@ -18,6 +18,11 @@
     measure: { name: 'How long?', about: 'Measuring, and comparing lengths', levels: ['Counting leaves', 'Not starting at 0', 'How much longer', 'The broken ruler'] },
     graph:   { name: 'Nature graphs', about: 'Reading a picture graph', levels: ['Most, least, how many', 'How many more', 'Putting rows together', 'Each picture means 2'] },
     days:    { name: 'Days and dates', about: 'Days of the week and the calendar', levels: ['The next day', 'A few days on or back', 'Reading a calendar', 'Weeks and days between'] },
+    team:    { ch: 2, name: 'Team power', about: 'Choosing friends whose strengths add to an exact total', levels: ['Two friends', 'Three friends', 'Part of a two-digit load is done', 'Bigger loads, three friends'] },
+    map:     { ch: 2, name: 'Treasure map', about: 'Finding squares like C4 on a grid map', levels: ['Finding a square', 'Moves from a landmark', 'Two moves from a square', 'Three moves from a square'] },
+    lock:    { ch: 2, name: 'Secret code', about: 'Working out a code from clues', levels: ['One step for each number', 'Doubles, halves and differences', 'Two clues at once', 'Three numbers'] },
+    trade:   { ch: 2, name: 'Swap shop', about: 'Multiplying and dividing by swapping', levels: ['Groups of 2, 3, 5 and 10', 'How many do I need?', 'Two swaps in a row', 'Swap, then spend'] },
+    order:   { ch: 2, name: 'Line up', about: 'Using clues to put friends in order', levels: ['Three friends', 'Four friends', 'Four friends, trickier clues', 'Five friends'] },
   };
 
   const FLAT = {
@@ -150,13 +155,64 @@
       const ans = R(3, 9); return { cal, mark: [a, a + ans], ans, opts: near(ans, [1, -1, 2, -2], 1), text: `Today is the ${a}${ord(a)}. My party is on the ${a + ans}${ord(a + ans)}. How many sleeps to go?`, hint: `Start at ${a}. Count each hop to ${a + ans}.`, why: `From ${a} to ${a + ans} is ${ans} sleeps.` };
     },
   };
+  Object.assign(MAKE, {
+    team(l, { friends }) { // friends: [{ id, name, pow }], the ones who can help with this job
+      const size = [2, 3, 2, 3][l - 1], f = shuf(friends).slice(0, l === 1 ? 4 : 6), sum = a => a.reduce((t, i) => t + f[i].pow, 0);
+      const pickN = Math.min(size, f.length - 1), best = shuf(f.map((_, i) => i)).slice(0, pickN), need = sum(best), done = l < 3 ? 0 : l === 3 ? R(11, 30) : R(25, 60);
+      return { friends: f, best, need, done, size: pickN, total: need + done, hint: done ? `First work out ${done + need} take away ${done}. That is ${need}.` : `Try ${f[best[0]].name} first. Then find who makes ${need}.`, why: `${best.map(i => f[i].pow).join(' and ')} makes ${need}.` };
+    },
+    map(l) {
+      const N = 5, name = ([a, b]) => 'ABCDE'[a] + (b + 1), W = ['right', 'left', 'down', 'up'], D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      const marks = shuf(Array.from({ length: 25 }, (_, i) => [i % 5, Math.floor(i / 5)])).slice(0, 3).map((p, i) => [['palm', 'rock', 'hut'][i], ...p]);
+      if (l === 1) for (; ;) { const p = [R(0, 4), R(0, 4)]; if (marks.some(m => m[1] === p[0] && m[2] === p[1])) continue; return { N, marks, ans: p, trail: [p], text: `The treasure is in ${name(p)}. Tap that square.`, hint: `Find ${name(p)[0]} along the top. Then go down to ${name(p)[1]}.`, why: `This is ${name(p)}.` }; }
+      for (; ;) {
+        const s = l === 2 ? marks[0].slice(1) : [R(0, 4), R(0, 4)], n = l === 4 ? 3 : 2, trail = [s], say = []; let [a, b] = s, last = -1, ok = 1;
+        for (let i = 0; i < n; i++) { const d = pick([0, 1, 2, 3].filter(k => last < 0 || (k > 1) !== (last > 1))), k = R(1, l === 2 ? 2 : 3); a += D[d][0] * k; b += D[d][1] * k; last = d; if (a < 0 || b < 0 || a > 4 || b > 4) { ok = 0; break; } trail.push([a, b]); say.push(`${k} ${W[d]}`); }
+        if (!ok || (a === s[0] && b === s[1])) continue;
+        return { N, marks, ans: [a, b], trail, text: `Start at ${l === 2 ? 'the palm tree' : name(s)}. Go ${say.slice(0, -1).join(', ')}, then ${say[say.length - 1]}. Tap the treasure square.`, hint: `The start and the first stop are marked. Now go ${say.slice(1).join(', then ')}.`, why: `The treasure is in ${name([a, b])}.` };
+      }
+    },
+    lock(l) {
+      const P = ['first', 'second', 'third'];
+      for (; ;) {
+        const n = l === 4 ? 3 : 2, a = Array.from({ length: n }, () => R(1, 9)), c = [];
+        if (l === 1) { if (a[0] === a[1]) continue; const d = a[1] - a[0]; if (Math.abs(d) > 5) continue; c.push([`The first number is ${a[0]}.`, v => v[0] === a[0]], [`The second number is ${Math.abs(d)} ${d > 0 ? 'more' : 'less'} than the first.`, v => v[1] === v[0] + d]); }
+        if (l === 2) { const k = pick([2, 0]), dbl = a[0] * 2; if (k ? dbl > 9 || a[1] !== dbl : a[0] % 2 || a[1] * 2 !== a[0]) continue; const m = R(2, 9); c.push(pick([[`The first number and ${10 - a[0]} make 10.`, v => v[0] === a[0]], [`The first number is ${m + a[0]} take away ${m}.`, v => v[0] === a[0]]]), [`The second number is ${k ? 'double' : 'half of'} the first.`, v => k ? v[1] === v[0] * 2 : v[1] * 2 === v[0]]); }
+        if (l === 3) { const d = a[0] - a[1]; if (d < 1 || d > 5) continue; c.push([`Both numbers add up to ${a[0] + a[1]}.`, v => v[0] + v[1] === a[0] + a[1]], [`The first number is ${d} more than the second.`, v => v[0] - v[1] === d]); }
+        if (l === 4) { const d = a[1] - a[0]; if (d < 1 || d > 5) continue; const t = a[0] + a[1] + a[2], k = pick([0, 1]); c.push(k ? [`The first number and ${10 - a[0]} make 10.`, v => v[0] === a[0]] : [`The first number is half of ${2 * a[0]}.`, v => v[0] === a[0]], [`The second number is ${d} more than the first.`, v => v[1] - v[0] === d], [`All three numbers add up to ${t}.`, v => v[0] + v[1] + v[2] === t]); }
+        let hits = 0; for (let i = 0; i < 10 ** n; i++) { const v = String(i).padStart(n, '0').split('').map(Number); if (c.every(k => k[1](v))) hits++; }
+        if (hits !== 1) continue;
+        return { clues: c.map(k => k[0]), ans: a, text: 'Crack the code!', hint: l === 3 ? `Try pairs that add up to ${a[0] + a[1]}. Which pair is ${a[0] - a[1]} apart?` : `The first number is ${a[0]}. Now use the next clue.`, why: `The code is ${a.join(', ')}.` };
+      }
+    },
+    trade(l) {
+      if (l === 1) { const k = pick([2, 3, 5, 5, 10]), n = R(k === 2 ? 5 : 3, k === 3 ? 6 : 8); return { swaps: [['shell', 1, 'berry', k]], have: [['shell', n]], ans: n * k, opts: near(n * k, [k, -k, 1, -1, n], 1), show: [[n, k]], text: `I have ${n} shells. How many berries can I get?`, hint: `Count by ${k}s, one for each shell.`, why: `${n} groups of ${k} is ${n * k}.` }; }
+      if (l === 2) { const k = pick([2, 3, 4, 5, 10]), n = R(3, k > 4 ? 9 : 7); return { swaps: [['shell', 1, 'berry', k]], ans: n, opts: near(n, [1, -1, 2, -2], 1), show: [[n, k]], text: `I want ${n * k} berries. How many shells do I need?`, hint: `Make groups of ${k} until you reach ${n * k}. How many groups?`, why: `${n} groups of ${k} is ${n * k}.` }; }
+      const a = R(2, 4), b = pick([2, 3, 5]), n = l === 3 ? pick([1, 2, 2]) : 0;
+      if (l === 3) { const t = n * a * b; return { swaps: [['feather', 1, 'shell', a], ['shell', 1, 'berry', b]], have: [['feather', n]], ans: t, opts: near(t, [b, -b, n * a + b - t, 2 * b], 1), show: [[n * a, b]], text: `I have ${n} feather${n > 1 ? 's' : ''}. How many berries can I get?`, hint: `First swap for shells. That is ${n * a} shells. Then count by ${b}s.`, why: `${n * a} shells, ${b} berries each, is ${n * a * b}.` }; }
+      const k = pick([3, 4, 5, 10]), m = R(3, 6), c = R(4, k * m - 2), t = k * m; return { swaps: [['shell', 1, 'berry', k]], have: [['shell', m]], ans: t - c, opts: near(t - c, [1, -1, 10, c - (t - c), -2], 1), show: [[m, k]], text: `I swap ${m} shells for berries. Then I eat ${c} berries. How many are left?`, hint: `First find the berries. ${m} groups of ${k} is ${t}. Then take away ${c}.`, why: `${t} take away ${c} is ${t - c}.` };
+    },
+    order(l, { friends }) {
+      const n = Math.min([3, 4, 4, 5][l - 1], friends.length), f = shuf(friends).slice(0, n), idx = f.map((_, i) => i), nm = i => f[i].name;
+      const perms = a => a.length < 2 ? [a] : a.flatMap((v, i) => perms([...a.slice(0, i), ...a.slice(i + 1)]).map(p => [v, ...p])), all = perms(idx);
+      for (; ;) {
+        const ans = pick(all), at = (p, i) => p.indexOf(i), C = [];
+        for (const i of idx) for (const j of idx) if (i !== j) { if (at(ans, i) === at(ans, j) + 1) C.push([`${nm(i)} is just behind ${nm(j)}.`, p => at(p, i) === at(p, j) + 1]); else if (at(ans, i) < at(ans, j)) C.push([`${nm(i)} is somewhere in front of ${nm(j)}.`, p => at(p, i) < at(p, j)]); }
+        for (const i of idx) { if (l !== 3) { if (at(ans, i) === 0) C.push([`${nm(i)} is first.`, p => p[0] === i]); if (at(ans, i) === n - 1) C.push([`${nm(i)} is last.`, p => p[n - 1] === i]); } else if (at(ans, i) > 0) C.push([`${nm(i)} is not first.`, p => p[0] !== i]); }
+        let use = [], left = all; for (const c of shuf(C)) { const k = left.filter(c[1]); if (k.length < left.length) { use.push(c); left = k; } if (left.length === 1) break; }
+        for (const c of use.slice()) { const r = use.filter(u => u !== c); if (all.filter(p => r.every(u => u[1](p))).length === 1) use = r; }
+        if (left.length !== 1 || use.length > (l < 3 ? 3 : 4) || use.length < 2) continue;
+        return { friends: f, ans, clues: use.map(c => c[0]), text: 'Put the friends in line.', hint: `${nm(ans[0])} is first. Now read the clues again.`, why: 'Put each friend on its own shadow.' };
+      }
+    },
+  });
   const ord = n => n > 10 && n < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th';
-  function make(type, level) { return { type, level, ...MAKE[type](level) }; }
+  function make(type, level, ctx) { return { type, level, ...MAKE[type](level, ctx) }; }
   const fresh = () => Object.fromEntries(Object.keys(TYPES).map(k => [k, { lvl: 1, run: 0, miss: 0, seen: 0, first: 0 }]));
   function record(r, first) {
     r.seen++;
-    if (first) { r.first++; r.miss = 0; if (++r.run >= 4 && r.lvl < 4) { r.lvl++; r.run = 0; } }
-    else { r.run = 0; if (++r.miss >= 2 && r.lvl > 1) { r.lvl--; r.miss = 0; } }
+    if (first) { r.first++; r.miss = 0; if (++r.run >= (r.hot ? 2 : 3) && r.lvl < 4) { r.lvl++; r.run = 0; r.hot = 1; } }
+    else { r.run = r.hot = 0; if (++r.miss >= 2 && r.lvl > 1) { r.lvl--; r.miss = 0; } }
   }
   root.Maths = { TYPES, FLAT, make, walk, solve, fresh, record, R, pick, shuf, DAYS, MANY, ord };
   if (typeof module !== 'undefined') module.exports = root.Maths;
